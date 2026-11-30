@@ -27,12 +27,12 @@ export interface LatLon {
   lon: number;
 }
 
-export interface CurrentWeatherService {
+interface CurrentWeatherService {
   /** Reads stored data; `refresh` asks the server to load newer data from the API. */
   getCurrent(points: LatLon[], signal?: AbortSignal, refresh?: boolean): Promise<(CurrentWeather | null)[]>;
 }
 
-export interface AirQualityService {
+interface AirQualityService {
   getCurrent(points: LatLon[], signal?: AbortSignal, refresh?: boolean): Promise<(AirQuality | null)[]>;
 }
 

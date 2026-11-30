@@ -9,14 +9,14 @@ import { addDays, ERA5_SETTLED_DAYS, historicalWindows, todayISO, type YearWindo
 import { contextWindow } from './rainContext';
 import { ODDS_PAD_DAYS, oddsWindows } from './tripOdds';
 
-export const HISTORY_YEARS = 10;
+const HISTORY_YEARS = 10;
 
 export interface FetchRange {
   start: string;
   end: string;
 }
 
-export interface TripFetchPlan {
+interface TripFetchPlan {
   /** The last 10 same-date windows (newest first), used for charts and comparisons. */
   windows: YearWindow[];
   main: FetchRange | null;

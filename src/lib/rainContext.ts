@@ -7,10 +7,10 @@ import { addDays, daysBetween, formatShortDate, type YearWindow } from './dates'
 import { mean, notNull } from './stats';
 import { WET_DAY_MM } from './weatherAnalysis';
 
-export const MIN_CONTEXT_DAYS = 30;
-export const MIN_PAD_DAYS = 3;
+const MIN_CONTEXT_DAYS = 30;
+const MIN_PAD_DAYS = 3;
 
-export interface ContextWindow {
+interface ContextWindow {
   start: string;
   end: string;
   before: number;
@@ -28,7 +28,7 @@ export function contextWindow(tripStart: string, tripEnd: string): ContextWindow
   return { start: addDays(tripStart, -before), end: addDays(tripEnd, after), before, after, tripDays, totalDays: tripDays + before + after };
 }
 
-export interface ContextDay {
+interface ContextDay {
   /** Calendar date in the trip's year (for labels). */
   date: string;
   segment: 'before' | 'trip' | 'after';
@@ -37,7 +37,7 @@ export interface ContextDay {
   years: number;
 }
 
-export interface SegmentStats {
+interface SegmentStats {
   days: number;
   wetShare: number | null;
   meanMm: number | null;

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { blockCrossSite } from './plugin';
+import { blockCrossSite, rejectBadUrl } from './plugin';
 
 function run(url: string, site?: string) {
   const req = { url, headers: site ? { 'sec-fetch-site': site } : {} } as unknown as IncomingMessage;
@@ -21,5 +21,19 @@ describe('blockCrossSite', () => {
     expect(run('/api/saved', 'same-origin').passed).toBe(true);
     expect(run('/api/library').passed).toBe(true); // scripts/import-era5-cds.py
     expect(run('/assets/index.js', 'cross-site').passed).toBe(true);
+  });
+});
+
+describe('rejectBadUrl', () => {
+  it('answers 400 to a URL the handlers could not parse, and passes normal ones', () => {
+    const go = (url: string) => {
+      let status = 0;
+      let passed = false;
+      const res = { writeHead: (s: number) => (status = s), end: () => undefined } as unknown as ServerResponse;
+      rejectBadUrl({ url } as IncomingMessage, res, () => (passed = true));
+      return { status, passed };
+    };
+    expect(go('//')).toEqual({ status: 400, passed: false });
+    expect(go('/api/library?x=1')).toEqual({ status: 0, passed: true });
   });
 });

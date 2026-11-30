@@ -29,7 +29,7 @@ export interface AirQuality {
   aod: number | null;
 }
 
-export interface NearbyHazard {
+interface NearbyHazard {
   kind: 'cyclone' | 'fire' | 'flood';
   name: string;
   alert: string;
@@ -45,7 +45,7 @@ export interface Classified {
   reasons: string[];
 }
 
-export type PhenomenonSeverity = 'high' | 'moderate' | 'info';
+type PhenomenonSeverity = 'high' | 'moderate' | 'info';
 
 export interface Phenomenon {
   /** 'now' = observed/modelled right now; 'season' = typical for this time of year. */
@@ -97,8 +97,8 @@ const WET_CODES = new Set([51, 53, 55, 56, 57, 61, 63, 71, 73, 77, 80, 81, 85]);
 
 const SEA_HAZE = new Set(['SG', 'MY', 'ID', 'BN', 'TH']);
 
-export const CYCLONE_RADIUS_KM = 800;
-export const FIRE_RADIUS_KM = 500;
+const CYCLONE_RADIUS_KM = 800;
+const FIRE_RADIUS_KM = 500;
 
 function nearest(hazards: NearbyHazard[], kind: NearbyHazard['kind'], lat: number, lon: number, radiusKm: number) {
   return hazards
@@ -113,7 +113,8 @@ export function classifyCurrent(w: CurrentWeather, aq?: AirQuality | null, hazar
   const meh: string[] = [];
 
   if (SEVERE_CODES.has(w.weatherCode)) bad.push(describeWeatherCode(w.weatherCode));
-  else if (WET_CODES.has(w.weatherCode) || w.precipMm >= 0.2) meh.push(describeWeatherCode(w.weatherCode) === 'Unknown' ? 'Precipitation' : describeWeatherCode(w.weatherCode));
+  else if (WET_CODES.has(w.weatherCode)) meh.push(describeWeatherCode(w.weatherCode));
+  else if (w.precipMm >= 0.2) meh.push('Light rain');
   else if (w.weatherCode === 45 || w.weatherCode === 48) meh.push('Fog');
 
   if (w.feelsLikeC >= 38) bad.push(`Very hot (feels like ${Math.round(w.feelsLikeC)} °C)`);

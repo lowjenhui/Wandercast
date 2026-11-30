@@ -4,15 +4,15 @@
 // years. It flags heavy rain, not flooding itself: floods from rivers upstream can show only
 // a moderate signal (Bangkok, Oct 2026: 1.6× normal).
 
-export type RecentRainLevel = 'usual' | 'wetter' | 'much-wetter';
+type RecentRainLevel = 'usual' | 'wetter' | 'much-wetter';
 
 /** Below this much normal rain over 30 days, a single shower would read as several times normal. */
-export const MIN_NORMAL_30_MM = 30;
+const MIN_NORMAL_30_MM = 30;
 /** The 7-day trigger also needs this much rain, so a dry-season shower doesn't count. */
-export const MIN_RAIN_7_MM = 30;
+const MIN_RAIN_7_MM = 30;
 
-export const WETTER = { r30: 1.5, r7: 2 };
-export const MUCH_WETTER = { r30: 2, r7: 3 };
+const WETTER = { r30: 1.5, r7: 2 };
+const MUCH_WETTER = { r30: 2, r7: 3 };
 
 export interface RecentRainWeek {
   /** First day of the week. */

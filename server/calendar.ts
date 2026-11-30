@@ -18,7 +18,7 @@ export interface HolidayRow {
   source: string;
 }
 
-export interface EventRow {
+interface EventRow {
   id: string;
   name: string;
   country: string;
@@ -45,7 +45,7 @@ const LEGACY_SLUG: Record<string, string> = {
   FI: 'finnish', NO: 'norwegian', SE: 'swedish', PL: 'polish', PT: 'portuguese', RU: 'russian', SA: 'saudiarabian', ZA: 'sa', GR: 'greek',
 };
 
-export function initCalendarTables(db: DB) {
+function initCalendarTables(db: DB) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS holidays (
       country TEXT NOT NULL, date TEXT NOT NULL, name TEXT NOT NULL,

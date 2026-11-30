@@ -171,7 +171,7 @@ export function MonthControls({
 }
 
 /** Twelve monthly bars for one place, with the selected months highlighted. */
-export function RainBars({ values, selected, height = 46 }: { values: number[]; selected: number[]; height?: number }) {
+function RainBars({ values, selected, height = 46 }: { values: number[]; selected: number[]; height?: number }) {
   const max = Math.max(150, ...values);
   const bw = 14;
   return (

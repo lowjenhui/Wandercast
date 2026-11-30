@@ -3,7 +3,7 @@ import { LEVEL_LABEL } from './advisory';
 import type { FareAssessment } from './fareAnalysis';
 import type { WeatherAnalysis } from './weatherAnalysis';
 
-export interface Conclusion {
+interface Conclusion {
   /** null when the evidence is insufficient for an overall verdict. */
   verdict: 'Favourable' | 'Mixed' | 'Unfavourable' | null;
   text: string;

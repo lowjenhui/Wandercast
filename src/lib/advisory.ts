@@ -99,7 +99,9 @@ function isWholeCountry(s: string, names: string[]): boolean {
   const t = target(s);
   if (!t) return false;
   if (/^the\s+region\b/i.test(t)) return true;
-  if (PART_RE.test(t)) return false;
+  // A country's own name ("United States", "Vatican City") must not count as a part word.
+  const bare = names.reduce((x, n) => x.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ' '), t);
+  if (PART_RE.test(bare)) return false;
   return names.some((n) => t.toLowerCase().includes(n.toLowerCase()));
 }
 

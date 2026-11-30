@@ -208,3 +208,12 @@ describe('one-line reasons for the map popover', () => {
     );
   });
 });
+
+describe('country names containing part words', () => {
+  it.each([['United States', 'US'], ['Vatican City', 'VA'], ['Federated States of Micronesia', 'FM']])('treats %s as the whole country', (n, cc) => {
+    expect(classifyAdvisory(`Singaporeans are advised to defer all travel to ${n}.`, 'advisory', countryNames(n, cc))).toMatchObject({ level: 'all', scope: 'country' });
+  });
+  it('still reads a regional sentence as regional', () => {
+    expect(classifyAdvisory('Singaporeans are advised to defer all travel to the border areas of United States.', 'advisory', countryNames('United States', 'US'))).toMatchObject({ scope: 'regional' });
+  });
+});

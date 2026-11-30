@@ -27,6 +27,8 @@ A tool for trips from Singapore that answers two questions for a destination and
 | 15 | Mascot | Puff, a cloud with a sunhat and coral backpack. Moods: happy (start card, no matches), searching (loading), sleepy (API budget busy or used up). Always beside text, never alone. | Picked "Brand + UI + mascot". |
 | 16 | Playful wording | Headings and empty states are playful. Numbers, warnings and explanations stay plain. | Picked "Playful headings only". |
 | 17 | Heading names | Where shall we wander? / Daydream dates / Where's the sun shining? / Sunny picks for your dates / The weather story / Crowds & celebrations / Up, up and away (flights) / All aboard! (ferry). | Claude's wording, accepted. |
+| 18 | White text on the blue buttons and pills | Kept as is: white on the pastel blue gradient (primary buttons, selected Rainfall switch, Lookout countdown and New pills, selected Finalise step), although it measures 3.4–1.75:1, below WCAG AA. Navy text and a darker blue were both shown and turned down. | Chose "Leave as is" after seeing today's look next to a navy-text preview (1 Dec 2026). |
+| 19 | Small coral text | Kept as is: the brand tag, "+ add" chip and Lookout kicker stay coral #ff7f6e (2.2–2.4:1) as decoration. A darker text-only coral was offered and turned down. Coral is still never an alert colour; the delete button is back to red. | Chose "Leave as is" (1 Dec 2026). |
 
 ## Not picked
 

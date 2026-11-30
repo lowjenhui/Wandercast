@@ -1,5 +1,5 @@
 import { FlightSection, valueTone } from './components/FlightSection';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SearchForm, type Prefill } from './components/SearchForm';
 import { Suggestions } from './components/Suggestions';
 import { Logo, Mascot } from './components/Brand';
@@ -113,6 +113,9 @@ export default function App() {
   const [formPlace, setFormPlace] = useState<Place | null>(null);
   // Holidays & events: one for the destination chosen in the form, one for the analysed trip.
   const formCal = useTripCalendar(formPlace?.countryCode, start, end);
+  const qp = query?.place;
+  // Stable identity: a fresh object each render makes the map snap back to the focus.
+  const focus = useMemo(() => (qp ? { lat: qp.latitude, lon: qp.longitude, name: qp.name } : undefined), [qp?.latitude, qp?.longitude, qp?.name]);
   const tripCal = useTripCalendar(query?.place.countryCode, query?.startDate ?? '', query?.endDate ?? '');
 
   const [ferries, setFerries] = useState<FerryData | null>(null);
@@ -127,10 +130,10 @@ export default function App() {
       .catch(() => setLandDests([]));
   }, []);
 
-  const evaluate = (q0: TripQuery) => {
+  const evaluate = (q0: TripQuery, range: SavedRange | null = activeRange) => {
     userActed.current = true;
     // A past trip leaves the planner's map on its current dates.
-    if (!q0.archive) setMapRange({ start: q0.startDate, end: q0.endDate, label: activeRange && activeRange.start === q0.startDate && activeRange.end === q0.endDate ? activeRange.label || undefined : undefined });
+    if (!q0.archive) setMapRange({ start: q0.startDate, end: q0.endDate, label: range && range.start === q0.startDate && range.end === q0.endDate ? range.label || undefined : undefined });
     // A destination within 25 km of a ferry port (typed or suggested) is treated as a ferry trip.
     const f = ferries?.destinations.find((x) => haversineKm(x.lat, x.lon, q0.place.latitude, q0.place.longitude) < 25);
     const q1: TripQuery = f
@@ -164,7 +167,7 @@ export default function App() {
     setEnd(e);
     setActiveRange(null);
     setPrefill({ place: whenTarget.place, code: whenTarget.destinationCode, nonce: Date.now() });
-    evaluate({ ...whenTarget, startDate: s, endDate: e });
+    evaluate({ ...whenTarget, startDate: s, endDate: e }, null);
     setTripFromWhen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -370,7 +373,7 @@ export default function App() {
             start={query.startDate}
             end={query.endDate}
             initialView="dates"
-            focus={{ lat: query.place.latitude, lon: query.place.longitude, name: query.place.name }}
+            focus={focus}
             onAnalyse={analyseDestination}
             onWhenToGo={whenFromDestination}
             showVia={showVia}
@@ -394,7 +397,7 @@ export default function App() {
                 setEnd(r.end);
                 setActiveRange(r);
                 setPrefill({ place, code: d.code, nonce: Date.now() });
-                evaluate({ place, destinationCode: d.code, destinationLabel: `${d.code}: ${d.name}`, startDate: r.start, endDate: r.end, savedRef: { rangeId: r.id, destId: d.id } });
+                evaluate({ place, destinationCode: d.code, destinationLabel: `${d.code}: ${d.name}`, startDate: r.start, endDate: r.end, savedRef: { rangeId: r.id, destId: d.id } }, r);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onOpenLookout={(r) => openLookout(r.id)}

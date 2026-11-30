@@ -26,7 +26,7 @@ import type { DB } from './db';
 import { isArchived, localToday, type TripArchive } from './tripArchive';
 import { cleanItinerary, type Itinerary } from '../src/lib/lookout';
 
-export const MAX_RANGE_DAYS = 92;
+const MAX_RANGE_DAYS = 92;
 
 export interface SavedRange {
   id: number;
@@ -47,7 +47,7 @@ export interface SavedRange {
 }
 
 /** A booked trip as the API shows it. */
-export interface Booking {
+interface Booking {
   /** The first stop (kept in booked_dest_id). */
   destId: number;
   at: number;
@@ -75,7 +75,7 @@ export interface SavedDestination {
 }
 
 /** A place allowed beyond the normal flight-time limit, from a minimum trip length. */
-export interface TravelException {
+interface TravelException {
   /** Country code; with `city`, only that city. */
   cc: string;
   city?: string;
@@ -84,7 +84,7 @@ export interface TravelException {
 }
 
 /** A place on the wander list. */
-export interface WanderPlace {
+interface WanderPlace {
   name: string;
   country: string;
   cc: string;
@@ -94,7 +94,7 @@ export interface WanderPlace {
 const MAX_WANDER = 500;
 
 export const DEFAULT_EXCEPTIONS: TravelException[] = [{ cc: 'JP', label: 'Japan', minDays: 3 }];
-export const MAX_DESTINATIONS = 8;
+const MAX_DESTINATIONS = 8;
 
 
 // Date.parse rolls 2026-02-31 over to 3 March, so the date must also read back unchanged.

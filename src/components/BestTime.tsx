@@ -499,6 +499,8 @@ function SunnySummary({ result, loading, place }: { result: BestTimeResult | nul
             <Badge tone="neutral">{loading ? 'Loading…' : 'Unavailable'}</Badge>
           ) : result.flat ? (
             <Badge tone="good">{result.flatLabel}</Badge>
+          ) : !best.length ? (
+            <Badge tone="neutral">Unavailable</Badge>
           ) : (
             <Badge tone={ratingTone[best[0].rating]}>Best: {monthSpan(months.sort((x, y) => x - y))}</Badge>
           )}

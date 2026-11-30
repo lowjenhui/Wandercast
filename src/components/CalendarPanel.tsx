@@ -232,7 +232,7 @@ function summariseWeekends(days: string[]): string {
   return pairs.join(', ');
 }
 
-export function CalendarRow({ it, full, destination }: { it: CalendarItem; full: boolean; destination: string }) {
+function CalendarRow({ it, full, destination }: { it: CalendarItem; full: boolean; destination: string }) {
   const far = it.distanceKm != null && it.distanceKm > NEARBY_KM;
   return (
     <div className={`cal-row${it.impact === 'high' ? ' high' : ''}`}>
@@ -262,7 +262,7 @@ export function CalendarRow({ it, full, destination }: { it: CalendarItem; full:
   );
 }
 
-export function PeriodBox({ title, subtitle, periods, empty }: { title: string; subtitle: string; periods: HolidayPeriod[]; empty: string }) {
+function PeriodBox({ title, subtitle, periods, empty }: { title: string; subtitle: string; periods: HolidayPeriod[]; empty: string }) {
   return (
     <div className="risk">
       <strong>{title}</strong>

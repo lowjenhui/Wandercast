@@ -8,7 +8,7 @@ import { getJson } from './http';
 let cached: Promise<AlertFeed> | null = null;
 
 /** Shared across callers; a failure is not cached, so the next caller retries. */
-export function loadAlerts(): Promise<AlertFeed> {
+function loadAlerts(): Promise<AlertFeed> {
   cached ??= getJson<AlertFeed>('/api/alerts').catch((e) => {
     cached = null;
     throw e;

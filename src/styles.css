@@ -263,7 +263,6 @@ ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--surface-2); flex-wrap: wrap; }
 .tabs button { border: 0; background: transparent; padding: 6px 12px; font-size: 0.88rem; border-radius: 8px; }
 .tabs button[aria-selected='true'] { background: var(--surface-1); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
-.suggest-table td { vertical-align: top; }
 .phenomena { display: grid; gap: 4px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--border); }
 .phen { display: flex; gap: 6px; align-items: flex-start; }
 .phen .badge { flex: none; margin-top: 1px; }
@@ -527,7 +526,6 @@ button.primary {
   box-shadow: 0 4px 12px rgb(59 143 230 / 0.28);
 }
 button.primary:hover:not(:disabled) { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #000) 0%, var(--accent) 100%); transform: translateY(-1px); }
-button.danger { background: var(--coral); }
 input, select { border-radius: 14px; background: var(--surface-1); }
 
 .topbar {
@@ -558,6 +556,7 @@ input, select { border-radius: 14px; background: var(--surface-1); }
 .start-card .mascot-row h2 { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .mascot-float, .map-highlight circle { animation: none; }
+  .skeleton { animation: none; }
   button.primary:hover:not(:disabled), .sug-card:hover { transform: none; }
 }
 
@@ -697,7 +696,6 @@ input, select { border-radius: 14px; background: var(--surface-1); }
   --bt-challenging: var(--map-bad);
 }
 .best-time { gap: 16px; }
-.bt-length { width: auto; }
 .bt-stepper { display: flex; align-items: center; gap: 4px; }
 .bt-stepper input { width: 64px; text-align: center; padding: 6px 8px; }
 .bt-stepper .icon-button { font-size: 1.1rem; padding: 4px 10px; }
@@ -937,7 +935,6 @@ button.heritage-chip:hover, button.heritage-chip[aria-expanded='true'] { border-
 @keyframes hint-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .zoom-hint { animation: none; } }
 
-.advisory-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
 
 /* Map popover: safety block (MFA and insurer) above the weather */
 .popover-safety { display: grid; gap: 4px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
@@ -962,14 +959,8 @@ button.heritage-chip:hover, button.heritage-chip[aria-expanded='true'] { border-
 .bt-mark.long { fill: var(--info-ink); opacity: 0.55; }
 .bt-swatch.long { background: var(--info-ink); opacity: 0.55; height: 6px; }
 .tone-info { color: var(--info-ink); }
-.bt-normals { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.bt-normals th, .bt-normals td { padding: 3px 4px; text-align: center; border-bottom: 1px solid var(--border); }
-.bt-normals tbody th { text-align: left; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
-.bt-normals thead th { color: var(--text-muted); font-weight: 600; }
 .bt-risks { display: grid; gap: 10px; }
 .bt-risk-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.bt-crowd-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; }
-.bt-crowd-months h4 { margin: 0 0 2px; font-size: 0.85rem; }
 
 /* =====================================================================
    Puff's Lookout (booked trips): a sky hero like the home page, then the
@@ -1028,11 +1019,6 @@ button.heritage-chip:hover, button.heritage-chip[aria-expanded='true'] { border-
 .book-form { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface-2); }
 .card > .book-form { padding: 0; background: none; }
 .book-form h3 { margin: 0; }
-.book-choices { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.book-choices legend { padding: 0; margin-bottom: 6px; }
-.book-choices .saved-chip { cursor: pointer; border: 1px solid var(--border); }
-.book-choices input { position: absolute; opacity: 0; pointer-events: none; }
-.book-choices .saved-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) {
   .lookout-head-row { padding: 16px 16px 14px; }
   .lookout-head-cols, .lookout-head-edit { margin: 0 16px; padding-bottom: 16px; }

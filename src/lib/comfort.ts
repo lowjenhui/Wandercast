@@ -9,7 +9,7 @@ import { addDays, daysBetween, type YearWindow } from './dates';
 import { mean, notNull } from './stats';
 
 /** Feels like 38 °C or more: the "Right now" map's threshold for Bad heat. */
-export const FEELS_VERY_HOT_C = 38;
+const FEELS_VERY_HOT_C = 38;
 /** Nights below this need a jacket. */
 export const COOL_NIGHT_C = 15;
 export const COLD_NIGHT_C = 5;
@@ -22,7 +22,7 @@ const BIG_SWING_C = 12;
 /** Departure city, for the daylight comparison. */
 const HOME = { name: 'Singapore', lat: 1.36, lon: 103.99 };
 
-export interface FeelsLike {
+interface FeelsLike {
   years: number;
   /** Mean daily feels-like high and low over the trip. */
   highMean: number;
@@ -37,7 +37,7 @@ export interface FeelsLike {
   freezingDaysMean: number;
 }
 
-export interface Nights {
+interface Nights {
   years: number;
   lowMean: number;
   /** Mean day-night swing (high minus low). */
@@ -51,7 +51,7 @@ export interface Nights {
   snow: { years: number; daysMean: number; yearsWithSnow: number } | null;
 }
 
-export interface DaylightDay {
+interface DaylightDay {
   date: string;
   hours: number;
   /** Local "HH:MM", or null without a time zone or during polar day/night. */
@@ -60,7 +60,7 @@ export interface DaylightDay {
   polar: 'day' | 'night' | null;
 }
 
-export interface Daylight {
+interface Daylight {
   first: DaylightDay;
   last: DaylightDay;
   meanHours: number;

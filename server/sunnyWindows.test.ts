@@ -83,6 +83,21 @@ describe('sunny windows history', () => {
   });
 });
 
+describe('library scan cache', () => {
+  it('reuses the history scans until the database changes', () => {
+    const { db, sunny, store, bkk } = setup();
+    const p = sunnyParts()[0];
+    store(bkk.lat, bkk.lon, p.start, p.end);
+    sunny.libraryList();
+    const first = (sunny as unknown as { months: unknown }).months;
+    sunny.libraryList();
+    expect((sunny as unknown as { months: unknown }).months).toBe(first);
+    db.prepare("UPDATE era5_daily SET precip = 5 WHERE date = ?").run(p.start);
+    sunny.libraryList();
+    expect((sunny as unknown as { months: unknown }).months).not.toBe(first);
+  });
+});
+
 describe('library rows', () => {
   it('merges the same city named twice in neighbouring weather cells', () => {
     const base = { cc: 'TH', saved: false, priority: null };

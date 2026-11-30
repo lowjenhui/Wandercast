@@ -301,3 +301,14 @@ describe('map outlines', () => {
     }
   });
 });
+
+describe('review fixes', () => {
+  it('keeps the trip length across Feb 29', () => {
+    const len = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 864e5;
+    for (const w of historicalWindows('2024-02-28', '2024-02-29', 3, 7, '2026-10-18')) expect(len(w.start, w.end)).toBe(1);
+    for (const w of historicalWindows('2024-02-28', '2024-03-01', 3, 7, '2026-10-18')) expect(len(w.start, w.end)).toBe(2);
+  });
+  it('says rain when the code is dry but precipitation is measured', () => {
+    expect(classifyCurrent({ time: '2026-10-18T12:00', utcOffsetSeconds: 0, tempC: 24, feelsLikeC: 24, humidityPct: 55, precipMm: 0.5, weatherCode: 3, windKmh: 10, isDay: true }).reasons).toContain('Light rain');
+  });
+});

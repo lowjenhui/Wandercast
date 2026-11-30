@@ -14,10 +14,10 @@ import type { PointData, PointRequest, PointStore } from '../services/weatherSto
 import type { Place, SeasonalRisk } from '../types';
 import type { MapCity, StaticData } from './mapData';
 
-export const countryId = (p: CountryPoint) => `c:${p.ccn3}`;
+const countryId = (p: CountryPoint) => `c:${p.ccn3}`;
 
 /** Each climate zone's city, as a destination (dates view) and as a map city ("Right now"). */
-export type ZonePoints = Map<string, { dest: Destination; city: CityPoint }>;
+type ZonePoints = Map<string, { dest: Destination; city: CityPoint }>;
 
 export interface Evaluated {
   data: PointData;

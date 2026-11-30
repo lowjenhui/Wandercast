@@ -12,14 +12,14 @@ import { isArchived } from './tripArchive';
 import { isBooked, type SavedRange, type SavedRanges } from './savedRanges';
 import { climateZoneCities, gateways, landOnlyPlaces } from './seeder';
 import { unitsFor, type Upstream } from './upstream';
-import { addDays, todayUTC } from '../src/lib/dates';
+import { addDays, daysBetween, shiftYears, todayUTC } from '../src/lib/dates';
 import { DAILY_VARS, FORECAST_DAYS, roundLoc, type Loc, type WeatherCache } from './weatherCache';
 
 const SEA = new Set(['BN', 'KH', 'ID', 'LA', 'MY', 'MM', 'PH', 'SG', 'TH', 'TL', 'VN']);
 const ASIA = new Set([...SEA, 'CN', 'HK', 'MO', 'TW', 'JP', 'KR', 'MN', 'IN', 'PK', 'BD', 'LK', 'NP', 'BT', 'MV', 'AE', 'QA', 'SA', 'OM', 'KW', 'BH', 'TR', 'KZ', 'UZ']);
 const SKIP = new Set(['AQ', 'BV', 'HM', 'UM', 'GS', 'TF', 'IO']);
 
-export interface MapPoint extends Loc {
+interface MapPoint extends Loc {
   name: string;
   cc: string;
 }
@@ -27,14 +27,6 @@ export interface MapPoint extends Loc {
 /** Progress recounts what's stored at most this often, so data added by something other than
  *  this prefetcher (searches, scripts/import-era5-cds.py) shows up while it is idle or waiting. */
 const RESCAN_MS = 60_000;
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
-
-function shiftYears(s: string, years: number): string {
-  const [y, m, d] = s.split('-').map(Number);
-  const ty = y + years;
-  const leap = (ty % 4 === 0 && ty % 100 !== 0) || ty % 400 === 0;
-  return `${ty}-${String(m).padStart(2, '0')}-${String(m === 2 && d === 29 && !leap ? 28 : d).padStart(2, '0')}`;
-}
 
 /** Same-date windows in previous years — mirrors src/services/tripOutlook.ts planOutlook. */
 export function typicalWindows(start: string, end: string, today = todayUTC()): { start: string; end: string }[] {
@@ -43,7 +35,7 @@ export function typicalWindows(start: string, end: string, today = todayUTC()): 
   const out: { start: string; end: string }[] = [];
   for (let k = 1; out.length < count && k <= count + 3; k++) {
     const s = shiftYears(start, -k);
-    const e = shiftYears(end, -k);
+    const e = addDays(s, daysBetween(start, end)); // keep trip length (Feb 28-29)
     if (e <= cutoff) out.push({ start: s, end: e });
   }
   return out;
@@ -89,7 +81,7 @@ export function buildMapPoints(publicDir: string): MapPoint[] {
   return out;
 }
 
-export interface RangeProgress {
+interface RangeProgress {
   id: number;
   places: number;
   placesDone: number;

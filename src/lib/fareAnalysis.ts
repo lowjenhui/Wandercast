@@ -4,9 +4,9 @@ import { daysBetween, todayISO } from './dates';
 import { median, quantile } from './stats';
 
 export const MIN_BENCHMARK_SAMPLE = 8;
-export const MIN_ROUTE_SAMPLE = 15;
+const MIN_ROUTE_SAMPLE = 15;
 
-export interface FareBenchmark {
+interface FareBenchmark {
   sampleSize: number;
   median: number | null;
   p25: number | null;
@@ -23,7 +23,7 @@ export interface FareBenchmark {
 }
 
 export type FareValue = 'Good value' | 'Typical' | 'Expensive';
-export type SeasonalPosition = 'Cheaper than usual' | 'About usual' | 'Pricier than usual';
+type SeasonalPosition = 'Cheaper than usual' | 'About usual' | 'Pricier than usual';
 
 export interface FareAssessment {
   benchmark: FareBenchmark;
@@ -37,7 +37,7 @@ export interface FareAssessment {
   limitations: string[];
 }
 
-export function benchmarkOf(obs: FareObservation[]): FareBenchmark {
+function benchmarkOf(obs: FareObservation[]): FareBenchmark {
   const prices = obs.map((o) => o.priceSgd);
   const found = obs.map((o) => o.foundAt?.slice(0, 10)).filter((x): x is string => Boolean(x)).sort();
   const departs = obs.map((o) => o.departDate).sort();

@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { haversineKm } from '../lib/geo';
 import { getJson } from './http';
 
-export interface WanderPlace {
+interface WanderPlace {
   name: string;
   country: string;
   cc: string;

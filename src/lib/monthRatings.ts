@@ -28,7 +28,7 @@ export interface MonthRating {
 }
 
 /** Fewest complete years a month needs to be rated (as Sunny windows). */
-export const MONTH_MIN_YEARS = 3;
+const MONTH_MIN_YEARS = 3;
 
 const daysIn = (ym: string) => daysBetween(`${ym}-01`, nextMonth(ym));
 function nextMonth(ym: string): string {

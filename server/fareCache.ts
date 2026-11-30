@@ -23,7 +23,7 @@ import { todayUTC } from '../src/lib/dates';
 export const FRESH_MS = 6 * 3600_000;
 const RATE_PAUSE_MS = 10 * 60_000;
 const TIMEOUT_MS = 30_000;
-export const NOT_CONFIGURED = 'No airfare provider is configured and no saved fares exist for this search.';
+const NOT_CONFIGURED = 'No airfare provider is configured and no saved fares exist for this search.';
 
 
 export type FareBody = Record<string, unknown>;
@@ -59,7 +59,7 @@ export function fareKey(path: string): string {
   return `${u.pathname}?${u.searchParams}`;
 }
 
-export type FareResult =
+type FareResult =
   | { ok: true; body: FareBody & { saved?: { at: number; stale: boolean } } }
   | { ok: false; status: number; reason: string; retryAfter?: number };
 

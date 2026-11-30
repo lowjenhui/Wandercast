@@ -16,7 +16,7 @@ import { addDays, monthStartsInRange, todayISO } from './dates';
 /** Departure-date window for "comparable" trips. */
 export const COMPARABLE_DEPART_WINDOW_DAYS = 21;
 
-export interface FareRequestPlan {
+interface FareRequestPlan {
   monthly: string[];
   yearly: string;
   exact: string;
@@ -76,13 +76,13 @@ export function liveFarePath(origin: string, destination: string, departDate: st
 }
 
 /** One-way live Google Flights search for one date (no `return`, so the server asks for type 2). */
-export function liveLegPath(origin: string, destination: string, date: string, currency = FARE_CURRENCY): string {
+function liveLegPath(origin: string, destination: string, date: string, currency = FARE_CURRENCY): string {
   const p = new URLSearchParams({ origin, destination, depart: date });
   if (currency !== DEFAULT_CURRENCY) p.set('currency', currency);
   return `/search?${p}`;
 }
 
-export interface LiveLegPlan {
+interface LiveLegPlan {
   outbound: string;
   /** Returns are searched on the evening before the landing day (red-eyes) and the landing day. */
   inbound: string[];

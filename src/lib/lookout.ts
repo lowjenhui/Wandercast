@@ -125,7 +125,7 @@ export function weatherIcon(code: number | null): string {
   return '🌦️';
 }
 
-export type TripStage = 'booked' | 'forecast' | 'air' | 'travelling';
+type TripStage = 'booked' | 'forecast' | 'air' | 'travelling';
 
 /** Where a booked trip stands today. */
 export function tripStage(start: string, end: string, today: string): TripStage {
@@ -217,7 +217,7 @@ export function airAdvice(days: AirDay[]): string {
 // ---------------------------------------------------------------- itinerary (booked trips)
 
 export type TravelMode = 'flight' | 'ferry' | 'coach' | 'bus' | 'train' | 'van' | 'car';
-export const TRAVEL_MODES: TravelMode[] = ['flight', 'ferry', 'coach', 'bus', 'train', 'van', 'car'];
+const TRAVEL_MODES: TravelMode[] = ['flight', 'ferry', 'coach', 'bus', 'train', 'van', 'car'];
 export const MODE_ICON: Record<TravelMode, string> = { flight: '✈', ferry: '⛴', coach: '🚌', bus: '🚌', train: '🚆', van: '🚐', car: '🚗' };
 export const MODE_LABEL: Record<TravelMode, string> = { flight: 'Flight', ferry: 'Ferry', coach: 'Coach', bus: 'Bus', train: 'Train', van: 'Shuttle van', car: 'Car' };
 export const modeIcon = (m: TravelMode | null | undefined) => (m ? MODE_ICON[m] : '·');
@@ -245,7 +245,7 @@ export interface Leg {
   detail?: string;
 }
 
-export interface Stay {
+interface Stay {
   name?: string;
   price?: string;
 }
@@ -262,9 +262,9 @@ export interface Itinerary {
   legs: Leg[];
 }
 
-export const MAX_STOPS = 8;
+const MAX_STOPS = 8;
 
-export interface StopDates {
+interface StopDates {
   destId: number;
   /** Arrival day. */
   arrive: string;
@@ -301,7 +301,7 @@ export function legEnds(names: string[]): [string, string][] {
 }
 
 /** A price typed as "S$45" or "45.50" → 45.5; null when there's no number. */
-export function parsePrice(s: string | undefined): number | null {
+function parsePrice(s: string | undefined): number | null {
   const m = s?.replace(/,/g, '').match(/\d+(?:\.\d+)?/);
   return m ? Number(m[0]) : null;
 }

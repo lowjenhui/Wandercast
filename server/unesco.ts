@@ -11,7 +11,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tx, type DB } from './db';
 import type { UnescoSite } from '../src/lib/unesco';
 
-export const WHC_EXPORT = 'https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/exports/json';
+const WHC_EXPORT = 'https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/exports/json';
 const REFRESH_MS = 30 * 24 * 3600_000;
 const SOURCE = { name: 'UNESCO World Heritage Centre', url: 'https://data.unesco.org/explore/dataset/whc001/', licence: 'CC BY-SA 4.0' };
 

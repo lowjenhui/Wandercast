@@ -34,7 +34,7 @@ const EMBASSY_HOST: Record<string, string | null> = {
   US: null,
 };
 
-export const embassyFeed = (cc: string): string | null => {
+const embassyFeed = (cc: string): string | null => {
   const host = cc in EMBASSY_HOST ? EMBASSY_HOST[cc] : `${cc.toLowerCase()}.usembassy.gov`;
   return host ? `https://${host}/category/alert/feed/` : null;
 };
@@ -67,7 +67,7 @@ function fetchText(url: string, redirects = 3): Promise<string> {
 }
 
 /** Countries of every destination the app offers (map, ferry, overland, direct flights). */
-export function destinationCountries(publicDir: string): string[] {
+function destinationCountries(publicDir: string): string[] {
   const ccs = new Set<string>();
   for (const f of ['destinations.json', 'ferry-destinations.json', 'land-destinations.json', 'gateway-destinations.json', 'direct-cities.json']) {
     try {
@@ -82,7 +82,7 @@ export function destinationCountries(publicDir: string): string[] {
 }
 
 /** Cities the matcher looks for: the map's cities plus every destination's name. */
-export function cityIndex(publicDir: string): CityRef[] {
+function cityIndex(publicDir: string): CityRef[] {
   const out: CityRef[] = [];
   try {
     for (const [name, cc, lat, lon] of JSON.parse(readFileSync(join(publicDir, 'cities.json'), 'utf8')) as [string, string, number, number][]) out.push({ name, cc, lat, lon });

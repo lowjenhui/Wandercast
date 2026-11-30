@@ -4,7 +4,7 @@ import { formatDate, todayISO } from '../lib/dates';
 import { ANY_MODE, travelOptions, useDestinationData, type TravelOption } from '../services/travelOptions';
 import type { Destination } from '../services/destinations';
 
-export interface PlaceChoice {
+interface PlaceChoice {
   id: number;
   name: string;
   country: string;

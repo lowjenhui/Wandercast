@@ -10,7 +10,7 @@ const FULL = 2;
 const km = (n: number) => `${n < 1 ? '<1' : Math.round(n)} km`;
 const meta = (s: UnescoSite) => [s.category, s.year].filter(Boolean).join(' · ');
 
-export function HeritageCredit() {
+function HeritageCredit() {
   return (
     <p className="heritage-credit">
       Site data:{' '}

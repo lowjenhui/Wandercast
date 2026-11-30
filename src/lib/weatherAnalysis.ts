@@ -7,10 +7,10 @@ export const WET_DAY_MM = 1;
 export const HEAVY_RAIN_MM = 20;
 export const HOT_DAY_C = 33;
 /** Average daily highs at or below this, or at or above SEVERE_HEAT_C, rate Challenging at best. */
-export const SEVERE_COLD_C = 0;
-export const SEVERE_HEAT_C = 38;
+const SEVERE_COLD_C = 0;
+const SEVERE_HEAT_C = 38;
 /** Average daily highs below this are Generally pleasant at best, however dry. */
-export const COOL_C = 15;
+const COOL_C = 15;
 
 export interface YearStats {
   year: number;
@@ -29,7 +29,7 @@ export interface YearStats {
   dailyPrecip: (number | null)[];
 }
 
-export interface Range {
+interface Range {
   mean: number | null;
   median: number | null;
   p25: number | null;
@@ -39,7 +39,7 @@ export interface Range {
   sd: number | null;
 }
 
-export interface MonthClimate {
+interface MonthClimate {
   month: number;
   meanRainMm: number | null;
   meanWetDays: number | null;
@@ -50,7 +50,7 @@ export interface MonthClimate {
 export type SuitabilityRating = 'Pleasant' | 'Generally pleasant' | 'Mixed' | 'Challenging';
 export type Confidence = 'high' | 'medium' | 'low';
 
-export interface ScoreComponent {
+interface ScoreComponent {
   key: 'rain' | 'temperature' | 'humidity' | 'risk';
   label: string;
   score: number; // 0–100 (risk: penalty points)
@@ -98,7 +98,7 @@ function range(xs: number[]): Range {
   };
 }
 
-export function yearStats(byDate: Map<string, DailyWeather>, w: YearWindow): YearStats {
+function yearStats(byDate: Map<string, DailyWeather>, w: YearWindow): YearStats {
   const n = daysBetween(w.start, w.end) + 1;
   const days: (DailyWeather | undefined)[] = [];
   for (let i = 0; i < n; i++) days.push(byDate.get(addDays(w.start, i)));
@@ -125,7 +125,7 @@ export function yearStats(byDate: Map<string, DailyWeather>, w: YearWindow): Yea
 }
 
 /** Mean monthly rainfall/temperature across all complete months in the dataset. */
-export function monthlyClimate(daily: DailyWeather[], tripMonths: number[]): MonthClimate[] {
+function monthlyClimate(daily: DailyWeather[], tripMonths: number[]): MonthClimate[] {
   const groups = new Map<string, DailyWeather[]>();
   for (const d of daily) {
     const key = d.date.slice(0, 7);

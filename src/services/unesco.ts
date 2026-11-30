@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { UnescoSite } from '../lib/unesco';
 import { getJson } from './http';
 
-export interface UnescoData {
+interface UnescoData {
   fetchedAt: number;
   source: { name: string; url: string; licence: string };
   sites: UnescoSite[];
@@ -13,7 +13,7 @@ export interface UnescoData {
 let cached: Promise<UnescoData> | null = null;
 
 /** Shared across callers; a failure is not cached, so the next caller retries. */
-export function loadUnesco(): Promise<UnescoData> {
+function loadUnesco(): Promise<UnescoData> {
   cached ??= getJson<UnescoData>('/api/unesco', {}, 90_000).catch((e) => {
     cached = null;
     throw e;

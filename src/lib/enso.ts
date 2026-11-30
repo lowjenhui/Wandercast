@@ -20,13 +20,13 @@ const SEASON_CENTRE: Record<string, number> = {
   DJF: 1, JFM: 2, FMA: 3, MAM: 4, AMJ: 5, MJJ: 6, JJA: 7, JAS: 8, ASO: 9, SON: 10, OND: 11, NDJ: 12,
 };
 
-export const ENSO_THRESHOLD = 0.5;
+const ENSO_THRESHOLD = 0.5;
 
 export function phaseOf(anom: number): EnsoPhase {
   return anom >= ENSO_THRESHOLD ? 'El Niño' : anom <= -ENSO_THRESHOLD ? 'La Niña' : 'Neutral';
 }
 
-export function strengthOf(anom: number): 'weak' | 'moderate' | 'strong' | 'very strong' | null {
+function strengthOf(anom: number): 'weak' | 'moderate' | 'strong' | 'very strong' | null {
   const a = Math.abs(anom);
   return a < ENSO_THRESHOLD ? null : a < 1 ? 'weak' : a < 1.5 ? 'moderate' : a < 2 ? 'strong' : 'very strong';
 }

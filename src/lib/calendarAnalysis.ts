@@ -18,7 +18,7 @@ export function datesIn(start: string, end: string): string[] {
   return out;
 }
 
-export function overlapDays(aStart: string, aEnd: string, bStart: string, bEnd: string): string[] {
+function overlapDays(aStart: string, aEnd: string, bStart: string, bEnd: string): string[] {
   const s = aStart > bStart ? aStart : bStart;
   const e = aEnd < bEnd ? aEnd : bEnd;
   return s <= e ? datesIn(s, e) : [];
@@ -112,7 +112,7 @@ export interface CrowdAlert {
 
 /** Plain-language alerts for things inside the trip dates that push up prices or crowds. */
 /** How a trip crosses into Malaysia by road: only overland, or overland as an option beside a flight. */
-export interface OverlandTrip {
+interface OverlandTrip {
   start: string;
   end: string;
   overland: 'only' | 'also';

@@ -13,7 +13,7 @@ import { ensoWeight, phaseOf, type EnsoOutlook, type EnsoPhase, type OniSeries }
 import { notNull } from './stats';
 import { HEAVY_RAIN_MM, HOT_DAY_C, WET_DAY_MM } from './weatherAnalysis';
 
-export interface OddsOptions {
+interface OddsOptions {
   years?: number;
   pad?: number;
   halfLifeYears?: number;
@@ -22,7 +22,7 @@ export interface OddsOptions {
   today?: string;
 }
 
-export const ODDS_YEARS = 25;
+const ODDS_YEARS = 25;
 export const ODDS_PAD_DAYS = 7;
 export const HALF_LIFE_YEARS = 12;
 
@@ -40,13 +40,13 @@ interface Sample {
   anom: number | null;
 }
 
-export interface Quartiles {
+interface Quartiles {
   p25: number;
   p50: number;
   p75: number;
 }
 
-export interface EnsoSignal {
+interface EnsoSignal {
   phase: EnsoPhase;
   years: number;
   wetShareSame: number;
@@ -93,10 +93,12 @@ export function oddsWindows(start: string, end: string, opts: OddsOptions = {}):
   const pad = opts.pad ?? ODDS_PAD_DAYS;
   const cutoff = addDays(opts.today ?? todayISO(), -ERA5_SETTLED_DAYS);
   const out: { year: number; start: string; end: string }[] = [];
+  const len = daysBetween(start, end); // keep the trip length across Feb 29
   for (let k = 1; out.length < years && k <= years + 2; k++) {
     const s = shiftYears(start, -k);
-    if (shiftYears(end, -k) > cutoff) continue; // that year's trip isn't in the archive yet
-    const e = addDays(shiftYears(end, -k), pad);
+    const tripEnd = addDays(s, len);
+    if (tripEnd > cutoff) continue; // that year's trip isn't in the archive yet
+    const e = addDays(tripEnd, pad);
     out.push({ year: Number(s.slice(0, 4)), start: addDays(s, -pad), end: e < cutoff ? e : cutoff });
   }
   return out;

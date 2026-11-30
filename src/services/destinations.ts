@@ -25,7 +25,7 @@ export interface Destination {
   land?: LandInfo;
 }
 
-export interface LandInfo {
+interface LandInfo {
   /** e.g. ["coach"], ["bus", "train"]. */
   modes: string[];
   /** Where it leaves from in Singapore. */
@@ -37,7 +37,7 @@ export interface LandInfo {
   sources: { name: string; url: string }[];
 }
 
-export interface LandDestination extends LandInfo {
+interface LandDestination extends LandInfo {
   code: string;
   name: string;
   cc: string;
@@ -46,7 +46,7 @@ export interface LandDestination extends LandInfo {
   lon: number;
 }
 
-export interface LandData {
+interface LandData {
   note: string;
   sources: { name: string; url: string }[];
   destinations: LandDestination[];
@@ -72,7 +72,7 @@ export function landHours(l: LandInfo): number {
 /** Reached only overland (no flight, ferry or flight-plus-transfer of its own). */
 export const landOnly = (d: Pick<Destination, 'land' | 'code'>) => Boolean(d.land) && d.code.startsWith('LAND-');
 
-export interface ViaInfo {
+interface ViaInfo {
   /** Gateway city code (also the fare lookup code). */
   code: string;
   name: string;
@@ -83,7 +83,7 @@ export interface ViaInfo {
   mode: string;
 }
 
-export interface GatewayData {
+interface GatewayData {
   note: string;
   source: string;
   destinations: { name: string; cc: string; country: string; admin1?: string; lat: number; lon: number; timezone?: string; via: Omit<ViaInfo, 'lat' | 'lon'> }[];
@@ -112,7 +112,7 @@ function destinationHoursMain(d: Pick<Destination, 'lat' | 'lon' | 'ferry' | 'vi
 }
 
 /** Inclusive YYYY-MM-DD dates a dated route flies between; either end may be open. */
-export interface RouteWindow {
+interface RouteWindow {
   from?: string;
   until?: string;
 }
@@ -146,7 +146,7 @@ function travelLabelMain(d: Pick<Destination, 'lat' | 'lon' | 'ferry' | 'via' | 
   return `✈ ≈${formatHours(estimateFlightHours(d.lat, d.lon))}${directAirlinesOn(d, date) ? ' direct' : ' · connection'}`;
 }
 
-export interface FerryInfo {
+interface FerryInfo {
   terminal: string;
   ports: string;
   minutes: [number, number];
@@ -193,7 +193,7 @@ export interface DirectCity {
   dated?: Record<string, RouteWindow>;
 }
 
-export interface DirectData {
+interface DirectData {
   source: string;
   builtAt: string;
   cities: DirectCity[];
@@ -227,14 +227,14 @@ export function loadFerryDestinations(): Promise<FerryData> {
 }
 
 /** Popular overland trips from Singapore by coach, bus or train (Johor Bahru, Malacca, KL…). */
-export function loadLandDestinations(): Promise<LandData> {
+function loadLandDestinations(): Promise<LandData> {
   landCache ??= fetchJson<LandData>('land-destinations.json');
   landCache.catch(() => (landCache = null));
   return landCache;
 }
 
 /** Places reached via a direct-flight city plus a transfer (Hoi An via Da Nang…), by scripts/build-gateways.mjs. */
-export function loadGatewayDestinations(): Promise<GatewayData> {
+function loadGatewayDestinations(): Promise<GatewayData> {
   gatewayCache ??= fetchJson<GatewayData>('gateway-destinations.json');
   gatewayCache.catch(() => (gatewayCache = null));
   return gatewayCache;

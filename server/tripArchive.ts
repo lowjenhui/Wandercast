@@ -21,7 +21,7 @@ import type { PlanFn } from './farePrefetch';
 import type { SavedRanges } from './savedRanges';
 import type { WeatherCache } from './weatherCache';
 
-export const ARCHIVE_HEADER = 'x-wandercast-archive';
+const ARCHIVE_HEADER = 'x-wandercast-archive';
 const ORIGIN = 'SIN';
 const DAY_MS = 86_400_000;
 

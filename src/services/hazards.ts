@@ -1,6 +1,6 @@
 import { getJson } from './http';
 
-export type HazardKind = 'cyclone' | 'fire' | 'flood';
+type HazardKind = 'cyclone' | 'fire' | 'flood';
 
 export interface Hazard {
   id: string;

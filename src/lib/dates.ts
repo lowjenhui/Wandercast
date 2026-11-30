@@ -7,7 +7,7 @@ export function parseISODate(s: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-export function toISODate(d: Date): string {
+function toISODate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
@@ -64,9 +64,10 @@ export function historicalWindows(
 ): YearWindow[] {
   const cutoff = addDays(today, -lagDays);
   const windows: YearWindow[] = [];
+  const len = daysBetween(start, end); // keep the trip length: shiftYears alone squashes Feb 28-29
   for (let k = 1; windows.length < count && k <= count + 3; k++) {
     const s = shiftYears(start, -k);
-    const e = shiftYears(end, -k);
+    const e = addDays(s, len);
     if (e <= cutoff) windows.push({ year: Number(s.slice(0, 4)), start: s, end: e });
   }
   return windows;

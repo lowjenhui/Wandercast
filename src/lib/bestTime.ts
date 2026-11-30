@@ -13,13 +13,13 @@ import { ensoOutlook, ensoWeight, type EnsoOutlook, type OniSeries } from './ens
 import { dryMaxWetDays, HALF_LIFE_YEARS } from './tripOdds';
 import { HEAVY_RAIN_MM, scoreSuitability, WET_DAY_MM, type Suitability, type SuitabilityRating } from './weatherAnalysis';
 
-export const BEST_YEARS = 10;
-export const BEST_PAD_DAYS = 3;
+const BEST_YEARS = 10;
+const BEST_PAD_DAYS = 3;
 export const HORIZON_DAYS = 365;
 /** Best windows must start at least this many days apart, so they aren't near-duplicates. */
 export const MIN_GAP_DAYS = 14;
 /** Best and worst scores this close together count as "about the same all year". */
-export const FLAT_SPREAD = 6;
+const FLAT_SPREAD = 6;
 export const MIN_TRIP_DAYS = 2;
 export const MAX_TRIP_DAYS = 30;
 /** A start date needs at least this many years with data to be scored. */
@@ -52,7 +52,7 @@ export interface WindowScore {
   risks: SeasonalRisk[];
 }
 
-export interface AvoidStretch {
+interface AvoidStretch {
   /** First and last trip start dates in the stretch. */
   from: string;
   to: string;
@@ -83,7 +83,7 @@ export interface BestTimeResult {
   ensoNote: string | null;
 }
 
-export interface BestTimeOptions {
+interface BestTimeOptions {
   tripDays: number;
   /** Score only weekend trips of this kind (its length replaces `tripDays`). */
   weekend?: WeekendKind | null;

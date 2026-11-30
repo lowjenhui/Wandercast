@@ -46,14 +46,14 @@ export function rateOutlook(o: TripOutlook, risks: SeasonalRisk[]): Suitability 
 
 export type SortMode = 'balanced' | 'weather' | 'flight';
 
-export interface Candidate<D> {
+interface Candidate<D> {
   dest: D;
   hours: number;
   suitability: Suitability | null;
 }
 
 /** Balanced: weather score minus 3 points per flight hour beyond two hours. */
-export function rankScore(c: Candidate<unknown>, mode: SortMode): number {
+function rankScore(c: Candidate<unknown>, mode: SortMode): number {
   const s = c.suitability?.score ?? -Infinity;
   if (mode === 'weather') return s;
   if (mode === 'flight') return -c.hours;

@@ -13,12 +13,12 @@ export interface PointRequest extends LatLon {
   id: string;
 }
 
-export interface Entry<T> {
+interface Entry<T> {
   at: number;
   value: T;
 }
 
-export interface StoreStatus {
+interface StoreStatus {
   pending: number;
   rateLimitedUntil: number | null;
   lastError: string | null;
@@ -45,7 +45,7 @@ const budget = {
   blockedUntil: 0,
 };
 
-export interface PointStoreOptions<T> {
+interface PointStoreOptions<T> {
   fetchBatch: (points: PointRequest[], ctx: { refresh: boolean }) => Promise<(T | null)[]>;
   /** Budget units each point costs (e.g. 2 for weather + air quality, 5 for five years of history). */
   costPerPoint: number | ((refresh: boolean) => number);

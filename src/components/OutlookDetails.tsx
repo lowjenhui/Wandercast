@@ -5,7 +5,7 @@ import type { TripOutlook } from '../services/tripOutlook';
 import type { SeasonalRisk } from '../types';
 import { Badge, type Tone } from './ui';
 
-export const CLASS_TONE: Record<ConditionClass, Tone> = { good: 'good', average: 'warning', bad: 'critical' };
+const CLASS_TONE: Record<ConditionClass, Tone> = { good: 'good', average: 'warning', bad: 'critical' };
 
 /** Tooltip / panel body for a point in the travel-dates view. */
 export function OutlookDetails({

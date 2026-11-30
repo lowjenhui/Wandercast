@@ -5,7 +5,7 @@ import type { TravelException } from '../lib/travelTime';
 import { getJson, ServiceError } from './http';
 
 /** How much weather data for this range is already in the database. */
-export interface RangeWeatherProgress {
+interface RangeWeatherProgress {
   places: number;
   placesDone: number;
   years: number;
@@ -34,7 +34,7 @@ export interface SavedRange {
   lookout?: { unread: number };
 }
 
-export interface Booking {
+interface Booking {
   /** The first stop. */
   destId: number;
   /** When it was marked as booked (ms). */

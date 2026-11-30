@@ -5,11 +5,11 @@ import { RECENT_RAIN_LABEL, timesNormal, type RecentRain } from '../lib/recentRa
 import { getRecentRain } from '../services/recentRain';
 
 /** The card shows from this many days before the trip until it ends. */
-export const RAIN_LATELY_DAYS = 30;
+const RAIN_LATELY_DAYS = 30;
 
 export const rainLatelyDue = (start: string, end: string, today = todayISO()) => end >= today && daysBetween(today, start) <= RAIN_LATELY_DAYS;
 
-export interface RainLatelyPlace {
+interface RainLatelyPlace {
   key: string;
   name: string;
   lat: number;

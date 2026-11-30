@@ -101,7 +101,7 @@ export interface FareObservation {
   link?: string;
 }
 
-export type FareStatus = 'ok' | 'not-configured' | 'unavailable' | 'error' | 'past-dates' | 'ferry' | 'land';
+type FareStatus = 'ok' | 'not-configured' | 'unavailable' | 'error' | 'past-dates' | 'ferry' | 'land';
 
 /** When fares came from the local database: the oldest save, and whether it's a fallback. */
 export interface FareSaved {
@@ -112,7 +112,7 @@ export interface FareSaved {
 }
 
 /** One flight within a live one-way option. Times are local to each airport, e.g. "2026-12-04 08:35". */
-export interface LiveSegment {
+interface LiveSegment {
   from: string;
   to: string;
   departTime: string;

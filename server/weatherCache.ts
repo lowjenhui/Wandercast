@@ -57,7 +57,7 @@ const UPSERT_SET = [
 
 export const FORECAST_TTL_MS = 6 * 3600_000; // models update about every 6 h
 /** Hourly data for the "Right now" map is fetched for 48 h and refreshed after this long. */
-export const TODAY_TTL_MS = 12 * 3600_000;
+const TODAY_TTL_MS = 12 * 3600_000;
 
 /** Variables the "Right now" map uses; each is available hourly with the same name. */
 export const NOW_VARS = {
@@ -78,7 +78,7 @@ interface HourlyBody {
 export const FORECAST_DAYS = 16;
 /** Past days fetched with each forecast: they bridge the gap until ERA5 settles, for the recent
  *  rain signal. 12 + 16 days still costs the same 2 units as 16 alone. */
-export const FORECAST_PAST_DAYS = 12;
+const FORECAST_PAST_DAYS = 12;
 /** Past forecast days kept, so the last 30 days are covered even where ERA5 lags. */
 const FORECAST_KEEP_DAYS = 35;
 /** ERA5 days younger than this may still be missing or preliminary, so they are not stored. */

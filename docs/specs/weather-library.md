@@ -7,7 +7,7 @@ Design and the user's decisions: [`docs/design/weather-library.md`](../design/we
 - **`GET /api/library`** (`server/sunnyWindows.ts`, `libraryList`) returns every place with stored history.
   - Each place has `months`: 12 ratings (January first) or null, from `monthRatings` in `src/lib/monthRatings.ts`.
   - **Rating:** each calendar month is scored with `scoreSuitability` plus curated seasonal risks, the same scoring as Sunny windows. It uses complete months only, and at least 3 years (`MONTH_MIN_YEARS`).
-  - **Aggregates:** one SQL pass over `era5_daily` groups by place and year-month. It's cached for 10 minutes (`MONTHS_TTL_MS`).
+  - **Aggregates:** one SQL pass over `era5_daily` groups by place and year-month. It and the per-year count scan are cached until the data changes: the cache key is SQLite's `PRAGMA data_version` (writes from other connections, e.g. the Copernicus import) plus `total_changes()` (this process's writes). Any write on the shared connection, such as a forecast refresh, also triggers a rescan.
   - **Whole response:** cached for 2 minutes (`LIBRARY_TTL_MS`). Queuing a download clears the cache. A finished download year doesn't, so the poll doesn't rescan.
   - **Duplicates:** places with the same name and country within 30 km are merged (`dedupeByName`), keeping the saved one, then more years, then download order.
 - **Wander list:** `GET` / `PUT /api/settings/wander` (`server/savedRanges.ts`), stored in `app_settings.wander_list`.

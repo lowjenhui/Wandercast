@@ -4,7 +4,7 @@
 
 import { daysBetween } from './dates';
 
-export interface LimitTier {
+interface LimitTier {
   /** Longest trip (calendar days, inclusive) this tier covers. */
   maxDays: number;
   /** Longest one-way direct flight, in hours; null = any. */
@@ -43,7 +43,7 @@ export function durationLabel(days: number): string {
   return days <= 1 ? 'Day trip' : days <= 4 ? `${days}D${days - 1}N` : `${days} days`;
 }
 
-export function matchingException(place: { cc: string; name: string }, days: number, exceptions: TravelException[]): TravelException | null {
+function matchingException(place: { cc: string; name: string }, days: number, exceptions: TravelException[]): TravelException | null {
   return (
     exceptions.find(
       (x) => x.cc === place.cc && (!x.city || x.city.toLowerCase() === place.name.toLowerCase()) && days >= x.minDays,
@@ -51,7 +51,7 @@ export function matchingException(place: { cc: string; name: string }, days: num
   );
 }
 
-export type FitVerdict = { ok: true; reason: 'ferry' | 'within' | 'exception'; exception?: TravelException } | { ok: false; limit: number };
+type FitVerdict = { ok: true; reason: 'ferry' | 'within' | 'exception'; exception?: TravelException } | { ok: false; limit: number };
 
 /** Does a place fit the trip length? Ferries always fit; exceptions override the limit. */
 export function fitsTrip(place: { cc: string; name: string; hours: number; ferry?: boolean }, days: number, exceptions: TravelException[]): FitVerdict {

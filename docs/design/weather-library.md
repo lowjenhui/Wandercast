@@ -41,4 +41,4 @@ Turn the library from a technical download list into a planning bucket list: whe
 ## Known limits
 
 - **Month vs window.** Each month is rated on its average, so a month can differ slightly from Sunny windows' 4-day cells. Both use the same scoring.
-- **First load.** The first library load after a server start takes about 4 s while monthly ratings are worked out (the scan blocks the server). Later loads use a 2-minute cache.
+- **First load.** The first library load after a server start takes about 4 s while monthly ratings are worked out (the scan blocks the server). Later loads reuse cached scans until the stored weather changes (since 1 Dec; it was a fixed 2-minute cache, which re-froze the server every 2 minutes while the library was open).

@@ -19,7 +19,7 @@ export interface BestTimeHistory {
   notes: string[];
 }
 
-export type BestTimeLoad =
+type BestTimeLoad =
   | { state: 'idle' }
   | { state: 'loading'; done: number; total: number }
   | { state: 'error'; message: string }

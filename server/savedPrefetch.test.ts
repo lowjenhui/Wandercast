@@ -72,6 +72,8 @@ describe('saved travel dates pre-fetch', () => {
   it('builds the same-date windows the app uses (5 years, or 3 for long ranges)', () => {
     expect(typicalWindows('2026-12-04', '2026-12-08', '2026-10-19').map((w) => w.start)).toEqual(['2025-12-04', '2024-12-04', '2023-12-04', '2022-12-04', '2021-12-04']);
     expect(typicalWindows('2026-12-15', '2027-01-20', '2026-10-19')).toHaveLength(3);
+    // Feb 28-29 trip keeps its 2 days in non-leap years
+    expect(typicalWindows('2028-02-28', '2028-02-29', '2028-12-01')[0]).toEqual({ start: '2027-02-28', end: '2027-03-01' });
   });
 
   it('orders map points: ferry and overland destinations, then popular cities first', () => {

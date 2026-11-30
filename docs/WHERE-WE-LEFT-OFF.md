@@ -1,18 +1,20 @@
 # Where we left off
 
-Updated 2026-12-01 (every feature's decisions are now in `docs/design/`, 27 docs, harvested from every Wandercast session; 30 Nov full-codebase audit in progress; initial passes complete for `server/`, `src/`, and `scripts/`, findings consolidated in `outstanding_findings.md` artifact). Update this in place at the end of every round of work.
+Updated 2026-12-01 (fixes 1–12 from the verified 30 Nov audits; every feature's decisions are in `docs/design/`; next milestone: deploy and share with friends).. Update this in place at the end of every round of work.
 
 ## State right now
 
-- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). Last commit `14feb32` (1 Dec, docs). Uncommitted, belonging to another tool's paused design audit: its "Design Audit, 30 Nov" section below, `docs/GPT-OSS worker/`, and `.DS_Store` files.
-- **Tests:** 232 passing in 36 files (`npm test`, re-run 2026-11-30 after the audit write-up). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
-- **Running app:** checked 2026-11-30 on the no-seed server (port 5180). The home page and Weather library load, with 513 places in the library and 512 ready for Sunny windows. No console or server errors.
+- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). `docs/GPT-OSS worker/` and `.DS_Store` files are untracked on purpose: the GPT-OSS audit output, superseded by the verified list below.
+- **Tests:** 240 passing in 36 files (`npm test`, 2026-12-01). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
+- **Running app:** checked 2026-12-01 on the no-seed server (port 5180) after the fixes: home, Weather library (513 places) and Ipoh's Sunny windows load; `//` gets 400; a second library load takes 3 ms instead of 3.5 s; the delete button is red again.
 - **Weather DB** (`data/weather.db`, git-ignored): `era5_daily` has 1.87 M Copernicus rows up to 2026-10-12, 176 k older Open-Meteo archive rows and 45 k forecast rows up to 2026-11-20. No import is running, and the 21 Oct full Copernicus run is no longer in progress.
 - **No deploy.** This is a local app only.
 
 ## Recently shipped
 
 Each feature's decisions are in its design doc (see **Design docs** below).
+
+- **Fixes 1–12, 1 Dec** (from the verified audit list under **Audit, 30 Nov**): Sunny windows no longer crashes when no window has enough data (`BestTime.tsx`); the planner map keeps its pan and zoom (`focus` memoised in `App.tsx`); delete buttons are red again, not coral; skeleton shimmer respects reduced motion; rain with a dry weather code says "Light rain"; the map's range label follows the picked daydream date; a malformed request URL gets 400 instead of an unhandled error (`rejectBadUrl` in `server/plugin.ts`); the library's scans are cached until the stored weather changes (`server/sunnyWindows.ts`); historical windows keep the trip length across 29 Feb (`src/lib/dates.ts`, `tripOdds.ts`, `server/savedPrefetch.ts`); "United States" and "Vatican City" advisories count as country-wide; 6 dead CSS rules and 151 needless `export`s removed. 8 new tests. Fixes 5 and 6 (contrast) left as is by choice: `product-core.md` #18–19.
 
 - **Knowledge round, 30 Nov–1 Dec (docs only, no code):** moved every design decision out of local memory and old sessions into git.
   - 27 design docs and 7 specs in `docs/design/` and `docs/specs/`, indexed below. 13 were drafted by Sonnet from condensed session transcripts and checked against the user's 57 recorded answers to Claude's questions; all 300 quotes were matched against the transcripts.
@@ -119,18 +121,18 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
 - Embassy feeds send over 16 KB of headers, so use `node:https`, not fetch.
 - whc.unesco.org sits behind Cloudflare. Only link to it; don't fetch from it.
 
-## Audit, 30 Nov (in progress — read-only, no fixes yet)
+## Audit, 30 Nov (GPT-OSS 120B, verified 1 Dec)
 
-- **Artifact:** `outstanding_findings.md` in the conversation brain dir (`/Users/lowjenhui/.gemini/antigravity/brain/3b2c897f-6c23-4657-a0cd-0fb1e311a913/outstanding_findings.md`).
-- **Completed:** Phases 1 & 2 done — all non-test source files (`server/*.ts`, `src/**`, `scripts/*`, `vite.config.ts`, `index.html`) are audited and recorded in `outstanding_findings.md`. `npm test` (232/232) and `tsc -b` + `tsc -p tsconfig.server.json` pass.
-- **Left to finish the audit:**
-  1. **Phase 3 (highest value next):** Verify the **High** severity findings directly in the source files (filtering false positives & checking against `docs/design/*`) so fixes target real bugs.
-  2. **Optional:** Audit test files (`server/*.test.ts`, `src/**/*.test.ts`, `scripts/test_*.py`) for coverage gaps.
+Another tool ran a code audit and a design audit with GPT-OSS 120B (output in `docs/GPT-OSS worker/`, untracked, and `~/.gemini/antigravity/brain/`). Sonnet checked every claim against the code on 1 Dec. Don't reuse its findings without checking.
+- **Code audit:** of about 30 "High" findings, 8 were false (wrong line numbers, already handled) and most others real but low value for a local single-user app. Two real bugs (now fixes 1 and 2).
+- **Design audit:** about half false (e.g. "unlabelled" inputs that are labelled, "unrendered" components that render, 232 "dead" exports with none unused). Its "Phase 1 done" never compared docs with code. The Phase 0–3 plan is dropped; only its live desktop-width check (T6) is worth doing someday.
+- **Verified list (numbers fixed):** 1 Sunny windows crash, 2 map snaps back, 3 coral delete button, 4 shimmer and reduced motion, 5 white-on-blue contrast (kept), 6 coral small text (kept), 7 "Clear sky" when it rained, 8 stale map label, 9 `//` crash, 10 library stall, 11 leap-year windows and US/Vatican advisories, 12 dead CSS and exports. All handled 1 Dec.
+- **Low value now, real once deployed:** cross-site guard only checks `Sec-Fetch-Site`; SerpApi quota check can overshoot under concurrent searches; request bodies count characters not bytes; alert feeds have no size cap; a Lookout check finishing after delete leaves orphan rows. Re-review for the deploy milestone.
 
 ## Next
 
 0. **Open items from the 21–23 Oct rounds** (none blocks anything):
-   - The first library load after a server start takes about 4 s, and the monthly-ratings scan blocks the server meanwhile. Precomputing at startup would only move the freeze. Left as is until it bothers the user.
+   - The first library load after a server start still takes about 3.5 s (scans block the server once); later loads reuse the cache until the weather data changes.
    - Not checked in the browser:
      - the 🎈 balloon size (12 px) on the map;
      - country colours with the wander filter on (the "Right now" data wasn't loaded);
@@ -141,14 +143,19 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
      - if two quick 🎈 taps both fail to save, the client and server lists can differ until a reload;
      - a Lookout check finishing after "Change plans" can leave a harmless stale state row.
 
-1. **UNESCO flat list:** agreed 23 Oct, not built; waiting on "build it". The exact layout is in `docs/specs/unesco-heritage.md` (items marked "agreed, not built"). The change is in `Heritage.tsx` (`HeritageList`, `ElsewhereList`) and the `.heritage*` CSS. The library row's cell should start in the Place column. Open questions to settle first:
+1. **Milestone: deploy live and share with friends.** Idea (not designed yet, needs a design-first review): share daydream dates and places through a URL with query parameters; a friend can save them. Sessions stay local in the browser, with API calls to a central datastore. Questions to settle in the review:
+   - hosting and the server: today the API runs inside the Vite dev server with SQLite on this Mac;
+   - API budgets once several people use it: Open-Meteo free tier is non-commercial and shared per server (10,000 units a day), SerpApi is 250 searches a month, and keys must stay server-side;
+   - what's shared vs. private (wander list, booked trips, fares), and how a shared link maps to a friend's own saved dates;
+   - the "low value now" audit items above, and basic abuse limits.
+2. **UNESCO flat list:** agreed 23 Oct, not built; waiting on "build it". The exact layout is in `docs/specs/unesco-heritage.md` (items marked "agreed, not built"). The change is in `Heritage.tsx` (`HeritageList`, `ElsewhereList`) and the `.heritage*` CSS. The library row's cell should start in the Place column. Open questions to settle first:
    - "More in <country>" lists can get long (China, Italy). Switch only that list to one line per site, with the description on click?
    - Make the map's teal site dots grey?
    - Should the map popover description get a "More"?
    - "Add to library" from the map hasn't been tried end to end.
-2. **Unconfirmed items from the docs' Pending sections.** Worth a glance when touching each feature: the "On Puff's lookout" strip name (approved only through a mockup), the proposed direct-flight rebuild schedule, and Claude-chosen numbers in `fares-and-flights.md` (flexible-date 15% / S$50, long-haul 10 h). Skim `docs/design/product-core.md` once for anything that reads wrong.
-3. **Air quality layer:** decide whether to build the ACAG-rescaled version, then design the trip card build.
-4. **Rain lately phase 2:** GloFAS river flow (needs its own design pass).
-5. **Puff's Lookout:** revisit the booked strip and chip visuals.
-6. **Deferred:** "elsewhere is drier" hint on trip analysis; monsoon areas for found places.
-7. **Feb 2027:** RTS Link opens. Update Johor Bahru in `public/land-destinations.json`.
+3. **Unconfirmed items from the docs' Pending sections.** Worth a glance when touching each feature: the "On Puff's lookout" strip name (approved only through a mockup), the proposed direct-flight rebuild schedule, and Claude-chosen numbers in `fares-and-flights.md` (flexible-date 15% / S$50, long-haul 10 h). Skim `docs/design/product-core.md` once for anything that reads wrong.
+4. **Air quality layer:** decide whether to build the ACAG-rescaled version, then design the trip card build.
+5. **Rain lately phase 2:** GloFAS river flow (needs its own design pass).
+6. **Puff's Lookout:** revisit the booked strip and chip visuals.
+7. **Deferred:** "elsewhere is drier" hint on trip analysis; monsoon areas for found places.
+8. **Feb 2027:** RTS Link opens. Update Johor Bahru in `public/land-destinations.json`.

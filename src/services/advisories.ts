@@ -66,7 +66,7 @@ async function loadBorders(zones: Record<string, CountryZones>): Promise<Map<str
 let cached: Promise<AdvisoryContext> | null = null;
 
 /** Shared across callers; a failure is not cached, so the next caller retries. */
-export function loadAdvisories(): Promise<AdvisoryContext> {
+function loadAdvisories(): Promise<AdvisoryContext> {
   cached ??= Promise.all([
     getJson<AdvisoryFeed>('/api/advisories', {}, 120_000),
     fetch(`${import.meta.env.BASE_URL}advisory-regions.json`).then((r) => {

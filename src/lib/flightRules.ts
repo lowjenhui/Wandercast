@@ -69,7 +69,7 @@ export const DEFAULT_FLIGHT_RULES: FlightRules = {
 };
 
 /** Countries whose airports count as Middle East connections (Turkey and Egypt aren't included). */
-export const MIDDLE_EAST = new Set(['AE', 'QA', 'BH', 'KW', 'OM', 'SA', 'JO', 'IL', 'LB', 'IR', 'IQ', 'SY', 'YE']);
+const MIDDLE_EAST = new Set(['AE', 'QA', 'BH', 'KW', 'OM', 'SA', 'JO', 'IL', 'LB', 'IR', 'IQ', 'SY', 'YE']);
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -91,8 +91,8 @@ export function normaliseRules(input: Partial<Record<keyof FlightRules, unknown>
 
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 /** Minutes after midnight of "YYYY-MM-DD HH:MM". */
-export const timeOfDay = (t: string) => minutesOf(t.slice(11, 16));
-export const dateOf = (t: string) => t.slice(0, 10);
+const timeOfDay = (t: string) => minutesOf(t.slice(11, 16));
+const dateOf = (t: string) => t.slice(0, 10);
 /** Minutes since the epoch, treating the local time as UTC (only differences in one zone matter). */
 const stamp = (t: string) => Date.parse(`${t.slice(0, 10)}T${t.slice(11, 16)}:00Z`) / 60_000;
 
@@ -128,7 +128,7 @@ export interface RankedLeg {
   hidden?: string;
 }
 
-export interface LegContext {
+interface LegContext {
   /** Start date (outbound) or end date, the day you land in Singapore (return). */
   date: string;
   workday: boolean;
@@ -262,7 +262,7 @@ export function cheapestLiveTotal(outbound: LiveLeg[], inbound: LiveLeg[], start
   return o.length && b.length ? Math.min(...o) + Math.min(...b) : null;
 }
 
-export interface FlexSuggestion {
+interface FlexSuggestion {
   departDate: string;
   returnDate: string;
   priceSgd: number;

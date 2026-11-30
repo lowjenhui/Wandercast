@@ -8,7 +8,7 @@
 //   oktoberfest – special rule (ends on the first Sunday of October, or 3 October)
 // Every expanded date carries a `timing` label so the UI can say how certain it is.
 
-export type EventRule =
+type EventRule =
   | { kind: 'fixed'; start: string; end: string } // MM-DD; end may be in the next year
   | { kind: 'anchor'; country: string; match: string; before?: number; after?: number }
   | { kind: 'nthWeekday'; month: number; weekday: number; n: number; before?: number; after?: number } // weekday 0 = Sunday; n = -1 for last

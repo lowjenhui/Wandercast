@@ -57,7 +57,7 @@ const LAND_DASH = '4 1.5 1 1.5';
 const LABEL: Record<ConditionClass, string> = { good: 'Good', average: 'Average', bad: 'Bad' };
 const TONE: Record<ConditionClass, Tone> = { good: 'good', average: 'warning', bad: 'critical' };
 
-export type MapView = 'now' | 'dates';
+type MapView = 'now' | 'dates';
 
 const ALL_MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 /** Below this map width the pinned popover docks as a panel just under the map. */

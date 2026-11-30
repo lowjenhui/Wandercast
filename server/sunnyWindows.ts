@@ -37,12 +37,11 @@ const COMPLETE_SHARE = 0.95;
  *  refreshes at this pace rather than after every year fetched. */
 const LIBRARY_TTL_MS = 2 * 60_000;
 /** Monthly ratings change only as history arrives, so they're recomputed less often. */
-const MONTHS_TTL_MS = 10 * 60_000;
 
 const dayCount = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;
 const key = (l: Loc) => `${l.lat},${l.lon}`;
 
-export interface YearPart {
+interface YearPart {
   year: number;
   start: string;
   end: string;
@@ -79,7 +78,7 @@ export function sunnyParts(today = todayUTC()): YearPart[] {
 /** Ready with all but one year complete (the scorer copes with a missing year). */
 export const readyYears = (parts: YearPart[]) => Math.max(1, parts.length - 1);
 
-export interface LibraryPlace {
+interface LibraryPlace {
   name: string;
   country: string;
   cc: string;
@@ -115,7 +114,7 @@ interface Wanted {
   popular: boolean;
 }
 
-export interface SunnyProgress {
+interface SunnyProgress {
   years: number;
   needed: number;
   ready: boolean;
@@ -126,7 +125,9 @@ export class SunnyPrefetcher {
   private active: string | null = null;
   private waitingReason: string | null = null;
   private library: { at: number; body: unknown } | null = null;
-  private months: { at: number; byLoc: Map<string, YearMonthStats[]> } | null = null;
+  // The two ~2 s history scans, reused until the database changes (see dataVersion).
+  private yearRows: { v: string; rows: { lat: number; lon: number; y: string; n: number }[] } | null = null;
+  private months: { v: string; byLoc: Map<string, YearMonthStats[]> } | null = null;
   private countries: Map<string, string>;
   /** Overland places (public/land-destinations.json), to tag library rows. */
   private overland: { lat: number; lon: number }[] = [];
@@ -255,9 +256,14 @@ export class SunnyPrefetcher {
     const parts = sunnyParts();
     const ready = readyYears(parts);
     // Complete years per stored location, from one pass over the history table.
-    const rows = this.db
-      .prepare('SELECT lat, lon, substr(date, 1, 4) AS y, COUNT(*) AS n FROM era5_daily WHERE date BETWEEN ? AND ? GROUP BY lat, lon, y')
-      .all(parts[0].start, parts[parts.length - 1].end) as { lat: number; lon: number; y: string; n: number }[];
+    const v = this.dataVersion(parts);
+    if (this.yearRows?.v !== v) {
+      const rows = this.db
+        .prepare('SELECT lat, lon, substr(date, 1, 4) AS y, COUNT(*) AS n FROM era5_daily WHERE date BETWEEN ? AND ? GROUP BY lat, lon, y')
+        .all(parts[0].start, parts[parts.length - 1].end) as { lat: number; lon: number; y: string; n: number }[];
+      this.yearRows = { v, rows };
+    }
+    const rows = this.yearRows.rows;
     const stored = new Map<string, { complete: number; years: number[] }>();
     const partByYear = new Map(parts.map((p) => [p.year, p]));
     for (const r of rows) {
@@ -311,9 +317,19 @@ export class SunnyPrefetcher {
     return { needed: parts.length, readyYears: ready, places: dedupeByName(places) };
   }
 
+  /** Changes whenever the database does: total_changes() catches this connection's writes, data_version
+   *  other connections' (the Python import). Both cost under a millisecond; COUNT(*) takes ~400 ms.
+   *  shortcut: any write (e.g. a forecast refresh) also invalidates, which only costs an extra scan. */
+  private dataVersion(parts: YearPart[]): string {
+    const dv = (this.db.prepare('PRAGMA data_version').get() as { data_version: number }).data_version;
+    const tc = (this.db.prepare('SELECT total_changes() AS n').get() as { n: number }).n;
+    return `${dv}:${tc}:${parts[0].start}:${parts[parts.length - 1].end}`;
+  }
+
   /** Rainfall, temperature and humidity per stored location and year-month, over Sunny windows' history. */
   private monthlyStats(parts: YearPart[]): Map<string, YearMonthStats[]> {
-    if (this.months && Date.now() - this.months.at < MONTHS_TTL_MS) return this.months.byLoc;
+    const v = this.dataVersion(parts);
+    if (this.months?.v === v) return this.months.byLoc;
     const rows = this.db
       .prepare(
         `SELECT lat, lon, substr(date, 1, 7) AS ym, COUNT(precip) AS valid, SUM(precip >= 1) AS wet, SUM(precip >= 20) AS heavy,
@@ -327,7 +343,7 @@ export class SunnyPrefetcher {
       if (!byLoc.has(k)) byLoc.set(k, []);
       byLoc.get(k)!.push({ ym: r.ym, valid: r.valid, wet: r.wet ?? 0, heavy: r.heavy ?? 0, tMax: r.tMax, tMin: r.tMin, rh: r.rh });
     }
-    this.months = { at: Date.now(), byLoc };
+    this.months = { v, byLoc };
     return byLoc;
   }
 

@@ -19,7 +19,7 @@ export interface ClimateZone {
 }
 
 /** Part of a zone used only by monsoon footprints (western Hokkaido for the winter snow). */
-export interface ClimateArea {
+interface ClimateArea {
   id: string;
   cc: string;
   zone: string;

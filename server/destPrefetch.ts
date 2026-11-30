@@ -33,7 +33,7 @@ export function destinationParts(start: string, end: string, today = todayUTC())
   return parts.filter((p) => p.start <= settled).map((p) => ({ start: p.start, end: p.end < settled ? p.end : settled }));
 }
 
-export interface DestinationProgress {
+interface DestinationProgress {
   pct: number;
   state: 'complete' | 'fetching' | 'waiting' | 'queued' | 'past';
   detail: string;

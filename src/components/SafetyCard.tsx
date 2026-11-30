@@ -6,8 +6,8 @@ import { safetyAt, type AdvisoryContext, type PlaceSafety } from '../services/ad
 import { useAlerts } from '../services/alerts';
 import { Badge, type Tone } from './ui';
 
-export const levelTone: Record<PageLevel, Tone> = { all: 'critical', nonEssential: 'critical', unknown: 'warning', caution: 'warning', none: 'good' };
-export const coverageTone: Record<CoverageStatus, Tone> = {
+const levelTone: Record<PageLevel, Tone> = { all: 'critical', nonEssential: 'critical', unknown: 'warning', caution: 'warning', none: 'good' };
+const coverageTone: Record<CoverageStatus, Tone> = {
   covered: 'good',
   'maybe-covered': 'warning',
   check: 'warning',

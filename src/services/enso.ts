@@ -3,7 +3,7 @@
 import { OniSeries, type OniPoint } from '../lib/enso';
 import { getJson } from './http';
 
-export interface EnsoData {
+interface EnsoData {
   series: OniSeries;
   source: { name: string; url: string };
   fetchedAt: number;

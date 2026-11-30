@@ -23,7 +23,7 @@ const PAGE_GAP_MS = 1500; // be polite: one page every 1.5 s
 const MAX_PAGE_BYTES = 2_000_000;
 const UA = 'Mozilla/5.0 (Wandercast local travel planner)';
 
-export interface ListItem {
+interface ListItem {
   slug: string;
   title: string;
   date: string | null;

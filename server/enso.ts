@@ -9,10 +9,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tx, type DB } from './db';
 
-export const ONI_URL = 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt';
+const ONI_URL = 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt';
 const REFRESH_MS = 7 * 24 * 3600_000;
 
-export interface OniRow {
+interface OniRow {
   year: number;
   season: string; // DJF, JFM, … NDJ (centred month's year)
   anom: number;

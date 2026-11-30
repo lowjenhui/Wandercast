@@ -12,6 +12,7 @@ import { AdvisoryStore } from './advisories';
 import { AlertStore } from './alerts';
 import { UnescoStore } from './unesco';
 import { openDb } from './db';
+import { send } from './http';
 import { DestinationPrefetcher } from './destPrefetch';
 import { EnsoStore } from './enso';
 import { FareCache, travelpayouts } from './fareCache';
@@ -198,15 +199,28 @@ export function weatherCachePlugin(opts: {
     configureServer(server) {
       const h = init();
       server.middlewares.use(blockCrossSite);
+      server.middlewares.use(rejectBadUrl);
       server.middlewares.use((req, res, next) => h(req, res, next));
       server.httpServer?.on('close', () => g.__wandercastStop?.());
     },
     configurePreviewServer(server) {
       const h = init();
       server.middlewares.use(blockCrossSite);
+      server.middlewares.use(rejectBadUrl);
       server.middlewares.use((req, res, next) => h(req, res, next));
     },
   };
+}
+
+/** Every handler runs `new URL(req.url, ...)` inside a void-wrapped async chain, so an unparsable URL
+ *  (`//`) would be an unhandled rejection: answer 400 once, up front. */
+export function rejectBadUrl(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  try {
+    new URL(req.url ?? '/', 'http://local');
+  } catch {
+    return send(res, 400, { error: true, reason: 'Bad request URL.' });
+  }
+  next();
 }
 
 /** Refuses /api requests another website's page sends (browsers mark them `Sec-Fetch-Site:

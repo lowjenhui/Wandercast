@@ -6,7 +6,7 @@ import { getJson } from './http';
 
 const cache = new Map<string, Promise<FxResponse>>();
 
-export function getFx(ccs: string[]): Promise<FxResponse> {
+function getFx(ccs: string[]): Promise<FxResponse> {
   const key = [...new Set(ccs.map((c) => c.toUpperCase()))].sort().join(',');
   let p = cache.get(key);
   if (!p) {

@@ -15,7 +15,7 @@ import type { CalendarStore, HolidayRow } from './calendar';
 
 const isDate = (s: string | null): s is string => Boolean(s && /^\d{4}-\d{2}-\d{2}$/.test(s));
 
-export interface HolidayPeriod {
+interface HolidayPeriod {
   name: string;
   start: string;
   end: string;
@@ -71,7 +71,7 @@ function periodName(names: string[]): string {
 }
 
 /** China's State Council publishes each year's official break schedule in about November. */
-export const CHINA_OFFICIAL_THROUGH = 2026;
+const CHINA_OFFICIAL_THROUGH = 2026;
 
 export function createCalendarHandler(cal: CalendarStore) {
   const china = async (start: string, end: string) => {

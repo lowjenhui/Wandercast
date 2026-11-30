@@ -13,11 +13,11 @@
 
 import { kmBetween } from './geo';
 
-export const ALERT_DAYS = 14;
-export const MATCH_KM = 50;
+const ALERT_DAYS = 14;
+const MATCH_KM = 50;
 
-export type AlertSource = 'us-embassy' | 'fcdo';
-export type AlertKind = 'demonstration' | 'security' | 'weather' | 'disaster' | 'health' | 'update';
+type AlertSource = 'us-embassy' | 'fcdo';
+type AlertKind = 'demonstration' | 'security' | 'weather' | 'disaster' | 'health' | 'update';
 
 export const SOURCE_LABEL: Record<AlertSource, string> = { 'us-embassy': 'US Embassy', fcdo: 'UK FCDO' };
 export const KIND_LABEL: Record<AlertKind, string> = {
@@ -29,7 +29,7 @@ export const KIND_LABEL: Record<AlertKind, string> = {
   update: 'Latest update',
 };
 
-export interface AlertPlace {
+interface AlertPlace {
   name: string;
   lat: number;
   lon: number;
@@ -84,7 +84,7 @@ const decodeXml = (s: string) =>
 const tag = (item: string, name: string) => item.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1] ?? '';
 
 /** Plain text of an HTML fragment, one space between words. */
-export function plainText(html: string): string {
+function plainText(html: string): string {
   return decodeXml(decodeXml(html).replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
@@ -113,7 +113,7 @@ export function sentences(text: string): string[] {
 }
 
 /** The first sentence or two of the event, at most ~240 characters. */
-export function summarise(event: string): string {
+function summarise(event: string): string {
   let out = '';
   for (const s of sentences(event.trim())) {
     if (out && (out + s).length > 240) break;
@@ -231,7 +231,7 @@ export function isActive(a: TravelAlert, now: number): boolean {
   return t <= now + 3600_000 && now - t <= ALERT_DAYS * 86400_000;
 }
 
-export interface PlaceAlerts {
+interface PlaceAlerts {
   /** Alerts naming a city within MATCH_KM of the place (newest first). */
   near: TravelAlert[];
   /** Alerts for the country that name no nearby city (newest first). */
