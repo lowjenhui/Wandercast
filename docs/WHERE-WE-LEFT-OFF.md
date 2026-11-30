@@ -1,10 +1,10 @@
 # Where we left off
 
-Updated 2026-11-30 (30 Nov full-codebase audit in progress; initial passes complete for `server/`, `src/`, and `scripts/`, findings consolidated in `outstanding_findings.md` artifact). Update this in place at the end of every round of work.
+Updated 2026-12-01 (every feature's decisions are now in `docs/design/`, 27 docs, harvested from every Wandercast session; 30 Nov full-codebase audit in progress; initial passes complete for `server/`, `src/`, and `scripts/`, findings consolidated in `outstanding_findings.md` artifact). Update this in place at the end of every round of work.
 
 ## State right now
 
-- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). The October work was committed as `b8d2ad4` on 2026-11-30. Nothing is uncommitted.
+- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). Last commit `14feb32` (1 Dec, docs). Uncommitted, belonging to another tool's paused design audit: its "Design Audit, 30 Nov" section below, `docs/GPT-OSS worker/`, and `.DS_Store` files.
 - **Tests:** 232 passing in 36 files (`npm test`, re-run 2026-11-30 after the audit write-up). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
 - **Running app:** checked 2026-11-30 on the no-seed server (port 5180). The home page and Weather library load, with 513 places in the library and 512 ready for Sunny windows. No console or server errors.
 - **Weather DB** (`data/weather.db`, git-ignored): `era5_daily` has 1.87 M Copernicus rows up to 2026-10-12, 176 k older Open-Meteo archive rows and 45 k forecast rows up to 2026-11-20. No import is running, and the 21 Oct full Copernicus run is no longer in progress.
@@ -13,6 +13,12 @@ Updated 2026-11-30 (30 Nov full-codebase audit in progress; initial passes compl
 ## Recently shipped
 
 Each feature's decisions are in its design doc (see **Design docs** below).
+
+- **Knowledge round, 30 Nov–1 Dec (docs only, no code):** moved every design decision out of local memory and old sessions into git.
+  - 27 design docs and 7 specs in `docs/design/` and `docs/specs/`, indexed below. 13 were drafted by Sonnet from condensed session transcripts and checked against the user's 57 recorded answers to Claude's questions; all 300 quotes were matched against the transcripts.
+  - The "Wandercast app requirements" session reviewed its 8 docs. 5 rows had recorded Claude's suggestions as the user's decisions; they now say "Claude's recommendation, accepted via …".
+  - `CLAUDE.md` moved into the repo with a "Where knowledge lives" section; memory notes are now one-line pointers to the design docs.
+  - The runbook gained about 15 gotchas (API costs, SerpApi, test data, data rebuilds).
 
 - UNESCO World Heritage: neutral 🏛 chip and expanding rows, filter and sort, "more in <country>" lists, map layer with "Add to library", Sunny windows card. Files: `server/unesco.ts`, `src/lib/unesco.ts`, `src/components/Heritage.tsx`. Docs: `docs/design/unesco-heritage.md`, `docs/specs/unesco-heritage.md`. Built 23 Oct.
 - Whole-repo audit (23 Oct) and fixes 1–10, all in `b8d2ad4`: see **Audit, 23 Oct** below.
@@ -108,6 +114,8 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
 - The session folder is `~/Wandercast`; git lives one level down (`git -C wandercast …`).
 - For UI work, use the `wandercast-noseed` preview (port 5180). It doesn't spend Open-Meteo budget.
 - Changes under `server/` need a dev-server restart.
+- **Decisions:** record them in `docs/design/<feature>.md` in the same change, including options turned down. Mark what the user only accepted from Claude as "Claude's recommendation, accepted via …".
+- **Old sessions:** don't wake them to harvest decisions or ask "quick" questions; each reloads its whole context in Opus. Condense the transcript and use a Sonnet subagent instead (memory note `harvest-sessions-cheaply`).
 - Embassy feeds send over 16 KB of headers, so use `node:https`, not fetch.
 - whc.unesco.org sits behind Cloudflare. Only link to it; don't fetch from it.
 
@@ -138,8 +146,9 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
    - Make the map's teal site dots grey?
    - Should the map popover description get a "More"?
    - "Add to library" from the map hasn't been tried end to end.
-2. **Air quality layer:** decide whether to build the ACAG-rescaled version, then design the trip card build.
-3. **Rain lately phase 2:** GloFAS river flow (needs its own design pass).
-4. **Puff's Lookout:** revisit the booked strip and chip visuals.
-5. **Deferred:** "elsewhere is drier" hint on trip analysis; monsoon areas for found places.
-6. **Feb 2027:** RTS Link opens. Update Johor Bahru in `public/land-destinations.json`.
+2. **Unconfirmed items from the docs' Pending sections.** Worth a glance when touching each feature: the "On Puff's lookout" strip name (approved only through a mockup), the proposed direct-flight rebuild schedule, and Claude-chosen numbers in `fares-and-flights.md` (flexible-date 15% / S$50, long-haul 10 h). Skim `docs/design/product-core.md` once for anything that reads wrong.
+3. **Air quality layer:** decide whether to build the ACAG-rescaled version, then design the trip card build.
+4. **Rain lately phase 2:** GloFAS river flow (needs its own design pass).
+5. **Puff's Lookout:** revisit the booked strip and chip visuals.
+6. **Deferred:** "elsewhere is drier" hint on trip analysis; monsoon areas for found places.
+7. **Feb 2027:** RTS Link opens. Update Johor Bahru in `public/land-destinations.json`.
