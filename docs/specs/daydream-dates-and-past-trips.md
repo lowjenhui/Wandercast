@@ -13,7 +13,8 @@ Design and the user's decisions: [`docs/design/daydream-dates-and-past-trips.md`
 
 ## Server (`server/savedRanges.ts`, `server/tripArchive.ts`)
 
-- **Archived:** `end < localToday()`, using the server's local date, not UTC. `GET /api/saved` adds `archived` to each range.
+- **Archived:** `end < localToday()`, using the server's local date, not UTC. `GET /api/saved` adds `archived` to each range. The background prefetchers (map-wide weather, destinations, Sunny windows, fares) use the same rule (`isArchived`, `localToday`), so a trip stops being fetched at local midnight after it ends, not at 08:00 when the UTC date changes. Open-Meteo's daily budget and ERA5 settle dates stay on UTC, because that's how Open-Meteo counts.
+- **Dates:** a date that doesn't exist (2026-02-31) is refused with "Choose a start and an end date." rather than rolled over to March.
 - **Read-only:** for an archived range, `PATCH`, adding destinations, snapshot `PUT` and `/fetch` return **409** "Past trips are read-only". `DELETE` still works.
 - **Fare archive** (`fare_archive`, keyed by range id and cache key):
   - Before each fare-cache prune (at startup and every 30 minutes), `captureFares` copies each saved destination's Travelpayouts and SerpApi responses.

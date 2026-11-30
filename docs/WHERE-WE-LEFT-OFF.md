@@ -1,11 +1,11 @@
 # Where we left off
 
-Updated 2026-11-30 (design docs and specs added for the 21–23 Oct rounds: weather library, daydream dates and past trips, layout fixes). Update this in place at the end of every round of work.
+Updated 2026-11-30 (design docs and specs added for the 21–23 Oct rounds; the 23 Oct whole-repo audit and its fixes written up below). Update this in place at the end of every round of work.
 
 ## State right now
 
 - **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). The October work was committed as `b8d2ad4` on 2026-11-30. Nothing is uncommitted.
-- **Tests:** 232 passing in 36 files (`npm test`, re-run 2026-11-30). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
+- **Tests:** 232 passing in 36 files (`npm test`, re-run 2026-11-30 after the audit write-up). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
 - **Running app:** checked 2026-11-30 on the no-seed server (port 5180). The home page and Weather library load, with 513 places in the library and 512 ready for Sunny windows. No console or server errors.
 - **Weather DB** (`data/weather.db`, git-ignored): `era5_daily` has 1.87 M Copernicus rows up to 2026-10-12, 176 k older Open-Meteo archive rows and 45 k forecast rows up to 2026-11-20. No import is running, and the 21 Oct full Copernicus run is no longer in progress.
 - **No deploy.** This is a local app only.
@@ -19,6 +19,7 @@ Feature notes live in the README; full decisions are in project memory (one file
 - `layout-polish-oct-2026.md`: fares table, Lookout header, Map key, alert strip, one Puff, logo home.
 
 - UNESCO World Heritage: neutral 🏛 chip and expanding rows, filter and sort, "more in <country>" lists, map layer with "Add to library", Sunny windows card. Files: `server/unesco.ts`, `src/lib/unesco.ts`, `src/components/Heritage.tsx`. Docs: `docs/design/unesco-heritage.md`, `docs/specs/unesco-heritage.md`. Built 23 Oct.
+- Whole-repo audit (23 Oct) and fixes 1–10, all in `b8d2ad4`: see **Audit, 23 Oct** below.
 - Audit fixes: the library cache lasts 2 minutes (it was rescanning 2 M rows every 30 s), one shared `todayUTC` in `src/lib/dates.ts`, and the map's wander check only measures on-screen cities. 23 Oct.
 - Map 🎈 Wander list filter pill (off by default; on shows only wander-list places). File: `WorldWeatherMap.tsx`. 23 Oct.
 - Weather library as a bucket list: 🎈 wander list, best-months strip in the Sunny windows palette, regions and collapsible groups, group by and sort, collapsed filters, duplicate cities merged (513 → 500). Files: `WeatherLibrary.tsx`, `src/lib/monthRatings.ts`, `src/lib/regions.ts`, `src/services/wander.ts`. Built 22 Oct.
@@ -66,7 +67,34 @@ Feature notes live in the README; full decisions are in project memory (one file
 | Through the year | Layout A: no y-axis, values on the bars, one grid shared by the chart and table | A y-axis broke the alignment |
 | Weather data | Stored values are never changed; Copernicus fills blanks; Open-Meteo only fills snowfall, in the background | Open-Meteo's free tier is the bottleneck |
 | Japan | Takayama declined as a via place | — |
+| Audit fixes | Every audit fix gets one test that fails without it | "Fix findings 1, 2 and 3, with a test for each" |
+| Audit scope | All ten findings fixed, including the lean ones | "Fix 4-10" |
+| Map component | Data loading, per-view requests and ratings live in hooks; drawing, zoom and popovers stay in `WorldWeatherMap.tsx`. Check the map in the browser after such changes | "Split the map's per-view request and rating code into hooks too, and check the map in the browser after" |
+| Map forecast range | Map and suggestions use the forecast only up to today + 14, so a trip starting on day 15 shows typical weather. Trip analysis keeps 16 days | Made in fix 3, not discussed; nobody objected |
+| "Is this trip over?" | Local date everywhere a trip's dates are compared; Open-Meteo budget and ERA5 settle stay UTC | Made in fix 6, not discussed |
+| Local API | Cross-site requests to `/api/*` are refused (403) | Fix 2 |
 | Flooding | ReliefWeb dropped (needs an approved appname) | — |
+
+## Audit, 23 Oct
+
+A whole-repo audit (ponytail-audit), assuming one person running the app locally. Numbers are fixed; all ten were fixed on 23 Oct and committed in `b8d2ad4`.
+
+| # | Finding | What was done | Test |
+|---|---|---|---|
+| 1 | A failed write (e.g. "database is locked" while the Copernicus import runs) left a SQLite transaction open, so later saves were never committed and were lost on restart | `tx()` in `server/db.ts` rolls back on error; all 7 `BEGIN` sites use it | `server/db.test.ts` (fails without the fix) |
+| 2 | Any website open in another tab could call `/api/*`: book or delete trips, or use up the 250 SerpApi searches with image tags | `blockCrossSite` in `server/plugin.ts` answers 403 to `Sec-Fetch-Site: cross-site` | `server/plugin.test.ts`; checked with curl on the running server |
+| 3 | The map asked for forecast day 16 by Singapore's date; western places don't have it yet, so their stored forecast never looked fresh and was re-fetched on every view | Map and suggestions stop at today + 14 (`planOutlook` in `src/services/tripOutlook.ts`), the same limit `savedPrefetch` uses | `src/lib/analysis.test.ts` |
+| 4 | Each date range's outlook cache (~1 MB) stayed in localStorage forever; after 4–5 ranges the quota filled and saved preferences silently stopped saving | `pruneOutlookStorage` keeps only ranges used this visit | `src/services/tripOutlook.test.ts` |
+| 5 | `src/data/airSeasons.ts` (235 lines) and `useAlertsAt` were never used | Deleted | — |
+| 6 | 8 copies of `addDays`, 5 distance formulas, and "today" meaning UTC in the prefetchers but local time for read-only trips, so a finished trip kept being fetched until 08:00 | One `addDays` (`src/lib/dates.ts`), one `haversineKm`/`kmBetween` (`src/lib/geo.ts`); trip-date checks use `isArchived`/`localToday` | `server/savedPrefetch.test.ts` |
+| 7 | `WorldWeatherMap.tsx` was one 1,600-line function mixing data loading, requests, ratings, zoom and drawing | Moved out into `useMapData` (`mapData.ts`) and `useOnScreenRequests`, `useNowRatings`, `useDatesRatings` (`mapRatings.ts`) | `mapData.test.ts`, `mapRatings.test.ts`; dates view checked in the browser |
+| 8 | Impossible dates (2026-02-31) were saved, rolled over to March | `isDate` in `server/savedRanges.ts` checks the date reads back unchanged | `server/savedDestinations.test.ts` |
+| 9 | 6 copies of `send` and 3 body readers in the server routes | One `send` and `readJson` in `server/http.ts`. Side effects: an empty flight-rules PUT now resets to defaults (as `{}` already did); library downloads have a 4 KB body limit | — |
+| 10 | Closing the dev server didn't stop the Lookout timer | The close handler calls the same stop function as a restart | — (one line) |
+
+Found while doing 7: the "Loaded …" time was a `useMemo` after the map's early `return` for a load error, so a failed map load would have crashed React instead of showing the notice. Fixed by moving it into `useNowRatings`.
+
+Not audited: the Python scripts (beyond how the import writes), `scripts/build-*.mjs`, most UI components other than the map, and `sunnyWindows`, `recentRain`, `calendar` and the MFA and alert parsers (read lightly).
 
 ## How to work here
 
@@ -86,6 +114,7 @@ Feature notes live in the README; full decisions are in project memory (one file
      - country colours with the wander filter on (the "Right now" data wasn't loaded);
      - the Lookout's Spotted list when there are changes (none were logged yet);
      - download progress at the new 2-minute pace.
+   - Not checked after the 23 Oct audit fixes: "Right now" map colours and the "Loaded …" time with real data (pressing Reload spends API budget; the DB had no stored hours). Unverified idea: the Lookout's forecast request may also ask for a day western places don't have yet (same cause as audit 3); worth one check before changing it.
    - Two small audit items were left unfixed:
      - if two quick 🎈 taps both fail to save, the client and server lists can differ until a reload;
      - a Lookout check finishing after "Change plans" can leave a harmless stale state row.
