@@ -4,14 +4,13 @@ Updated 2026-11-30. Update this in place at the end of every round of work.
 
 ## State right now
 
-- **Repo:** `~/Wandercast/wandercast`, branch `main`, one commit `c8ba215` (22 Oct, "initial commit"), level with `origin/main` (github.com/lowjenhui/Wandercast, private).
-- **Uncommitted:** 34 modified files plus 16 untracked ones (the UNESCO feature, `server/http.ts`, map helpers and tests, `public/rainfall-asia.*`, 3.7 MB). Everything built since 22 Oct morning is uncommitted. Commit it before starting anything new.
+- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). The October work was committed as `b8d2ad4` on 2026-11-30. Nothing is uncommitted.
 - **Tests:** 232 passing in 36 files (`npm test`, 2026-11-30). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
 - **Running app:** checked 2026-11-30 on the no-seed server (port 5180). The home page and Weather library load, with 513 places in the library and 512 ready for Sunny windows. No console or server errors.
 - **Weather DB** (`data/weather.db`, git-ignored): `era5_daily` has 1.87 M Copernicus rows up to 2026-10-12, 176 k older Open-Meteo archive rows and 45 k forecast rows up to 2026-11-20. No import is running, and the 21 Oct full Copernicus run is no longer in progress.
 - **No deploy.** This is a local app only.
 
-## Recently shipped (built, not committed)
+## Recently shipped
 
 Feature notes live in the README; full decisions are in project memory (one file per feature).
 
@@ -54,10 +53,9 @@ Feature notes live in the README; full decisions are in project memory (one file
 
 ## Next
 
-1. **Commit the 50 uncommitted files** (tests pass) and push.
-2. **UNESCO flat list:** agreed 23 Oct, not built. Drop the grey panel and headings box; each site gets a title line plus a 2-line description; day trips go on one line at the end.
-3. **Air quality layer:** decide whether to build the ACAG-rescaled version, then design the trip card build.
-4. **Rain lately phase 2:** GloFAS river flow (needs its own design pass).
-5. **Puff's Lookout:** revisit the booked strip and chip visuals.
-6. **Deferred:** "elsewhere is drier" hint on trip analysis; monsoon areas for found places.
-7. **Feb 2027:** RTS Link opens. Update Johor Bahru in `public/land-destinations.json`.
+1. **UNESCO flat list:** agreed 23 Oct, not built. Drop the grey panel and headings box; each site gets a title line plus a 2-line description; day trips go on one line at the end.
+2. **Air quality layer:** decide whether to build the ACAG-rescaled version, then design the trip card build.
+3. **Rain lately phase 2:** GloFAS river flow (needs its own design pass).
+4. **Puff's Lookout:** revisit the booked strip and chip visuals.
+5. **Deferred:** "elsewhere is drier" hint on trip analysis; monsoon areas for found places.
+6. **Feb 2027:** RTS Link opens. Update Johor Bahru in `public/land-destinations.json`.
