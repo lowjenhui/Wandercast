@@ -1,6 +1,6 @@
 # Where we left off
 
-Updated 2026-11-30 (design docs and specs added for the 21–23 Oct rounds; the 23 Oct whole-repo audit and its fixes written up below). Update this in place at the end of every round of work.
+Updated 2026-11-30 (every feature now has a design doc in `docs/design/`; memory notes became pointers; the 23 Oct audit is written up below). Update this in place at the end of every round of work.
 
 ## State right now
 
@@ -12,11 +12,7 @@ Updated 2026-11-30 (design docs and specs added for the 21–23 Oct rounds; the 
 
 ## Recently shipped
 
-Feature notes live in the README; full decisions are in project memory (one file per feature). Features with their own write-up have a design doc in `docs/design/` and a spec in `docs/specs/`:
-- `unesco-heritage.md`: UNESCO sites.
-- `weather-library.md`: the bucket-list library, 🎈 wander list and the map filter.
-- `daydream-dates-and-past-trips.md`: next 5, Past trips and the archive.
-- `layout-polish-oct-2026.md`: fares table, Lookout header, Map key, alert strip, one Puff, logo home.
+Each feature's decisions are in its design doc (see **Design docs** below).
 
 - UNESCO World Heritage: neutral 🏛 chip and expanding rows, filter and sort, "more in <country>" lists, map layer with "Add to library", Sunny windows card. Files: `server/unesco.ts`, `src/lib/unesco.ts`, `src/components/Heritage.tsx`. Docs: `docs/design/unesco-heritage.md`, `docs/specs/unesco-heritage.md`. Built 23 Oct.
 - Whole-repo audit (23 Oct) and fixes 1–10, all in `b8d2ad4`: see **Audit, 23 Oct** below.
@@ -34,46 +30,43 @@ Feature notes live in the README; full decisions are in project memory (one file
 - Sunny windows redesign, shared Through the year block, SGD rate subtitles. Built 22 Oct.
 - Puff's Lookout (booked trips, multi-city), Rain lately, unrest alerts, map city finder, MFA advisories and FWD cover. Built 21 Oct.
 
-## The user's decisions
+## Design docs
+
+Each feature's decisions, rejected options and the user's words live in its design doc; read it before changing that feature. Specs say what it does; features without one are described in the README.
+
+| Feature | Design | Spec | Status |
+|---|---|---|---|
+| Weather library (bucket list, 🎈 wander list) | [design](design/weather-library.md) | [spec](specs/weather-library.md) | Built 22–23 Oct |
+| UNESCO World Heritage | [design](design/unesco-heritage.md) | [spec](specs/unesco-heritage.md) | Built 23 Oct; flat list agreed, not built |
+| Daydream dates and past trips | [design](design/daydream-dates-and-past-trips.md) | [spec](specs/daydream-dates-and-past-trips.md) | Built 21 Oct |
+| Layout polish (fares, Lookout header, map key, alerts strip) | [design](design/layout-polish-oct-2026.md) | [spec](specs/layout-polish-oct-2026.md) | Built 21–22 Oct |
+| Puff's Lookout (booked trips) | [design](design/puffs-lookout.md) | README | Built 21 Oct; strip and chip visuals to revisit |
+| Sunny windows, Through the year, currency | [design](design/sunny-windows.md) | README | Built 22 Oct |
+| Recent rain signal and trip-odds wording | [design](design/recent-rain.md) | [spec](specs/recent-rain.md) | Built 21 Oct; GloFAS phase 2 pending |
+| Travel advisories and FWD cover | [design](design/travel-advisories.md) | README | Built 21 Oct |
+| Unrest alerts | [design](design/unrest-alerts.md) | README | Built 21 Oct |
+| Map city finder | [design](design/map-city-finder.md) | README | Built 21 Oct |
+| Overland destinations | [design](design/overland-destinations.md) | README | Built Oct; RTS Link update Feb 2027 |
+| Climate zones and rainfall (split monsoons, China, Japan, Hokkaido) | [design](design/climate-zones-and-rainfall.md) | README | Built 22 Oct |
+| Weather history (Copernicus ERA5) and weather story speed | [design](design/weather-history-copernicus.md) | [spec](specs/weather-history-copernicus.md) | Built Oct |
+| Air quality layer | [design](design/air-quality.md) | [spec](specs/air-quality.md) | **Not built; build not agreed** |
+
+## Decisions across features
 
 | Topic | Decision | Reason (the user's words where recorded) |
 |---|---|---|
 | Process | Design and mockups are agreed first; nothing is built until "build it" | They ask to "discuss the design before implementation" |
-| Model roles | Opus plans, Sonnet executes, Haiku researches (`~/Wandercast/CLAUDE.md`) | Set 2026-11-30 |
+| Model roles | Opus plans, Sonnet executes, Haiku researches (`CLAUDE.md`) | Set 2026-11-30 |
 | Colour | Fewer colours; add a new one only when it carries meaning. Coral is decoration only, never an alert | UNESCO teal was "too noisy"; coral alerts clashed with the theme |
-| UNESCO: matching | Within 25 km of a site's nearest part counts as "in the city"; 25–100 km is listed as Day trips but not counted | Picked "≤25 km, plus day trips" over 25 km only and 50 km |
-| UNESCO: sites far from places | Both a map layer with "Add to library" and a "more in <country>" list | "how do we include all the UNESCO sites?", then "Both" |
-| UNESCO: library | A chip that opens an expanding row; a "Has UNESCO sites" filter, a "Most UNESCO sites" sort, and the same list on Sunny windows | Popover and a separate column were declined |
-| UNESCO: chip | A plain neutral chip, no UNESCO colour; only "UNESCO page ↗" keeps the accent colour | "too many colours in the page … use a simple chip" |
-| UNESCO: expanded rows | Flat list A with dividers: no grey panel, aligned with the place name, a title line and 2-line description per site, day trips on one line. Used everywhere | "too cluttered and becomes too deeply nested"; "A, with dividers between each heritage site"; "Yes, everywhere" |
 | Mascot | One Puff per page. On Lookout the header Puff is the only one; elsewhere the weather story keeps Puff with a verdict mood | "At most 1 puff in the whole page"; "Let's keep to a single puff for now" |
 | Desktop first | Mockups and checks at desktop width (1280 px) before phone | "this is the primary device choice" |
-| Weather library | A planning bucket list: Getting there, Best months (Sunny windows palette, key behind ⓘ), Next good spell; readiness only when not ready; no year bar | "the bar to indicate year progress is not required" |
-| Library filters | One ⚙ Filters button; only active filters show as chips; "Defer all travel" hidden by default as a quiet note; MFA filter uses each place's own area | "Hide chips when not filtered" |
-| Library groups | Regions with Southeast Asia apart, in the display font with emoji; collapsible; group by Region, Country, Getting there or Flight time | Asked if the first grey band was "consistent with Wanderlast visual design" |
-| Wander list | 🎈 per place, saved on the server; shown in Sunny picks and map popovers; never changes ranking. On the map it's a filter pill, off by default | "the map is getting cluttered … toggle wander list balloons as a filter" |
-| Daydream dates | The next 5 upcoming, then "+N more"; past trips archived automatically, read-only, with no Restore | "drop restore and let it be read-only" |
-| Past-trip data | Keep everything an external API returned: fares, analysis snapshot, actual weather. A past trip's analysis reads stored data only | "save data that required external API calls in the database so that the information can be reused" |
-| Fares table | Compact rows with one expandable detail row at a time; no sideways scroll; price always visible; 🧳 hint | "price should always be visible" |
-| Map legend | Filters row only; everything else in a Map key corner overlay (a strip on phones), closed by default | "too many legend labels"; asked to make it "more sleek" |
-| Recent alerts | Strip under the summary row on all three pages; cards top-aligned; no extra numbers in the Weather card | The row "feels imbalanced" |
-| Booked trips | Called "Puff's Lookout"; several places per trip; places not booked are deleted, but their API data is kept | Wanted whimsy over "Trip watch" |
-| Lookout | No flight-path countdown; MFA checks stay daily (weekly was declined) | — |
-| Insurance | FWD "defer non-essential" = likely not covered, with "confirm with FWD" | The user's choice |
-| Advisories | MFA wording that doesn't match a pattern shows "Check MFA" and is never guessed; the Advisories map toggle is on by default | — |
-| Unrest alerts | Informational only: they never change ratings, cover or filtering | — |
-| Air quality | AQICN / US EPA 2016 scale, with PSI only as a hint. The build is **not agreed**: CAMS failed validation; ACAG rescaling was proposed | Numbers should match aqicn.org |
-| Currency | Plain subtitle "S$1 = …", not a chip, with no trends | A chip "looked bloated" |
-| Through the year | Layout A: no y-axis, values on the bars, one grid shared by the chart and table | A y-axis broke the alignment |
-| Weather data | Stored values are never changed; Copernicus fills blanks; Open-Meteo only fills snowfall, in the background | Open-Meteo's free tier is the bottleneck |
-| Japan | Takayama declined as a via place | — |
 | Audit fixes | Every audit fix gets one test that fails without it | "Fix findings 1, 2 and 3, with a test for each" |
 | Audit scope | All ten findings fixed, including the lean ones | "Fix 4-10" |
 | Map component | Data loading, per-view requests and ratings live in hooks; drawing, zoom and popovers stay in `WorldWeatherMap.tsx`. Check the map in the browser after such changes | "Split the map's per-view request and rating code into hooks too, and check the map in the browser after" |
 | Map forecast range | Map and suggestions use the forecast only up to today + 14, so a trip starting on day 15 shows typical weather. Trip analysis keeps 16 days | Made in fix 3, not discussed; nobody objected |
 | "Is this trip over?" | Local date everywhere a trip's dates are compared; Open-Meteo budget and ERA5 settle stay UTC | Made in fix 6, not discussed |
 | Local API | Cross-site requests to `/api/*` are refused (403) | Fix 2 |
-| Flooding | ReliefWeb dropped (needs an approved appname) | — |
+| Knowledge | Decisions go into `docs/design/<feature>.md` in the same change; memory files only point there | Set 2026-11-30 so decisions survive outside any one session |
 
 ## Audit, 23 Oct
 

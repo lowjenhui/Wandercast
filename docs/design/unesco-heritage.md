@@ -29,6 +29,7 @@ Help with destination discovery in the Weather library by showing, for each city
 - **whc.unesco.org** (the official XML feed) sits behind a Cloudflare bot challenge. The app only links there.
 - **UNESCO's open-data portal** (`data.unesco.org`, dataset `whc001`) is the official list with the same fields, licensed CC BY-SA 4.0. That licence means the UNESCO credit line must stay wherever sites are shown.
 - **Wikidata** was not needed.
+- **Coverage on 23 Oct:** 234 sites within 25 km of a library place, 282 at 25–100 km, and 754 not near any of the 511 places. This is why decision 2 shows far-off sites too.
 
 ## Pending
 
