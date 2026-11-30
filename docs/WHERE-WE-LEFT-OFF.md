@@ -123,7 +123,7 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
 
 ## Audit, 30 Nov (GPT-OSS 120B, verified 1 Dec)
 
-Another tool ran a code audit and a design audit with GPT-OSS 120B (its output files were deleted 1 Dec as unreliable; this summary is what remains). Sonnet checked every claim against the code on 1 Dec. Don't reuse its findings without checking.
+Another tool ran a code audit and a design audit with GPT-OSS 120B (the repo copy, `docs/GPT-OSS worker/`, was deleted 1 Dec; the originals are kept in `~/.gemini/antigravity/brain/` for Antigravity's own use, unverified). Sonnet checked every claim against the code on 1 Dec. Don't reuse its findings without checking.
 - **Code audit:** of about 30 "High" findings, 8 were false (wrong line numbers, already handled) and most others real but low value for a local single-user app. Two real bugs (now fixes 1 and 2).
 - **Design audit:** about half false (e.g. "unlabelled" inputs that are labelled, "unrendered" components that render, 232 "dead" exports with none unused). Its "Phase 1 done" never compared docs with code. The Phase 0–3 plan is dropped; only its live desktop-width check (T6) is worth doing someday.
 - **Verified list (numbers fixed):** 1 Sunny windows crash, 2 map snaps back, 3 coral delete button, 4 shimmer and reduced motion, 5 white-on-blue contrast (kept), 6 coral small text (kept), 7 "Clear sky" when it rained, 8 stale map label, 9 `//` crash, 10 library stall, 11 leap-year windows and US/Vatican advisories, 12 dead CSS and exports. All handled 1 Dec.
