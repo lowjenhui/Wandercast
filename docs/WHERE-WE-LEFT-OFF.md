@@ -4,7 +4,7 @@ Updated 2026-12-01 (fixes 1–12 from the verified 30 Nov audits; every feature'
 
 ## State right now
 
-- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). `docs/GPT-OSS worker/` and `.DS_Store` files are untracked on purpose: the GPT-OSS audit output, superseded by the verified list below.
+- **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). `.DS_Store` files are untracked.
 - **Tests:** 240 passing in 36 files (`npm test`, 2026-12-01). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
 - **Running app:** checked 2026-12-01 on the no-seed server (port 5180) after the fixes: home, Weather library (513 places) and Ipoh's Sunny windows load; `//` gets 400; a second library load takes 3 ms instead of 3.5 s; the delete button is red again.
 - **Weather DB** (`data/weather.db`, git-ignored): `era5_daily` has 1.87 M Copernicus rows up to 2026-10-12, 176 k older Open-Meteo archive rows and 45 k forecast rows up to 2026-11-20. No import is running, and the 21 Oct full Copernicus run is no longer in progress.
@@ -123,7 +123,7 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
 
 ## Audit, 30 Nov (GPT-OSS 120B, verified 1 Dec)
 
-Another tool ran a code audit and a design audit with GPT-OSS 120B (output in `docs/GPT-OSS worker/`, untracked, and `~/.gemini/antigravity/brain/`). Sonnet checked every claim against the code on 1 Dec. Don't reuse its findings without checking.
+Another tool ran a code audit and a design audit with GPT-OSS 120B (its output files were deleted 1 Dec as unreliable; this summary is what remains). Sonnet checked every claim against the code on 1 Dec. Don't reuse its findings without checking.
 - **Code audit:** of about 30 "High" findings, 8 were false (wrong line numbers, already handled) and most others real but low value for a local single-user app. Two real bugs (now fixes 1 and 2).
 - **Design audit:** about half false (e.g. "unlabelled" inputs that are labelled, "unrendered" components that render, 232 "dead" exports with none unused). Its "Phase 1 done" never compared docs with code. The Phase 0–3 plan is dropped; only its live desktop-width check (T6) is worth doing someday.
 - **Verified list (numbers fixed):** 1 Sunny windows crash, 2 map snaps back, 3 coral delete button, 4 shimmer and reduced motion, 5 white-on-blue contrast (kept), 6 coral small text (kept), 7 "Clear sky" when it rained, 8 stale map label, 9 `//` crash, 10 library stall, 11 leap-year windows and US/Vatican advisories, 12 dead CSS and exports. All handled 1 Dec.
