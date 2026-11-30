@@ -1,21 +1,32 @@
 # Where we left off
 
-Updated 2026-11-30 (UNESCO design doc and spec added). Update this in place at the end of every round of work.
+Updated 2026-11-30 (design docs and specs added for the 21–23 Oct rounds: weather library, daydream dates and past trips, layout fixes). Update this in place at the end of every round of work.
 
 ## State right now
 
 - **Repo:** `~/Wandercast/wandercast`, branch `main`, level with `origin/main` (github.com/lowjenhui/Wandercast, private). The October work was committed as `b8d2ad4` on 2026-11-30. Nothing is uncommitted.
-- **Tests:** 232 passing in 36 files (`npm test`, 2026-11-30). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
+- **Tests:** 232 passing in 36 files (`npm test`, re-run 2026-11-30). `npm run build` passes, with only the chunk-size warning (the 10m country outlines are 3.6 MB).
 - **Running app:** checked 2026-11-30 on the no-seed server (port 5180). The home page and Weather library load, with 513 places in the library and 512 ready for Sunny windows. No console or server errors.
 - **Weather DB** (`data/weather.db`, git-ignored): `era5_daily` has 1.87 M Copernicus rows up to 2026-10-12, 176 k older Open-Meteo archive rows and 45 k forecast rows up to 2026-11-20. No import is running, and the 21 Oct full Copernicus run is no longer in progress.
 - **No deploy.** This is a local app only.
 
 ## Recently shipped
 
-Feature notes live in the README; full decisions are in project memory (one file per feature). Features with their own write-up have a design doc in `docs/design/` and a spec in `docs/specs/`.
+Feature notes live in the README; full decisions are in project memory (one file per feature). Features with their own write-up have a design doc in `docs/design/` and a spec in `docs/specs/`:
+- `unesco-heritage.md`: UNESCO sites.
+- `weather-library.md`: the bucket-list library, 🎈 wander list and the map filter.
+- `daydream-dates-and-past-trips.md`: next 5, Past trips and the archive.
+- `layout-polish-oct-2026.md`: fares table, Lookout header, Map key, alert strip, one Puff, logo home.
 
 - UNESCO World Heritage: neutral 🏛 chip and expanding rows, filter and sort, "more in <country>" lists, map layer with "Add to library", Sunny windows card. Files: `server/unesco.ts`, `src/lib/unesco.ts`, `src/components/Heritage.tsx`. Docs: `docs/design/unesco-heritage.md`, `docs/specs/unesco-heritage.md`. Built 23 Oct.
-- Weather library as a bucket list: 🎈 wander list, best-months strip, regions, collapsed filters. Files: `WeatherLibrary.tsx`, `src/lib/monthRatings.ts`. Built 22 Oct.
+- Audit fixes: the library cache lasts 2 minutes (it was rescanning 2 M rows every 30 s), one shared `todayUTC` in `src/lib/dates.ts`, and the map's wander check only measures on-screen cities. 23 Oct.
+- Map 🎈 Wander list filter pill (off by default; on shows only wander-list places). File: `WorldWeatherMap.tsx`. 23 Oct.
+- Weather library as a bucket list: 🎈 wander list, best-months strip in the Sunny windows palette, regions and collapsible groups, group by and sort, collapsed filters, duplicate cities merged (513 → 500). Files: `WeatherLibrary.tsx`, `src/lib/monthRatings.ts`, `src/lib/regions.ts`, `src/services/wander.ts`. Built 22 Oct.
+- Recent alerts strip under the summary row, with top-aligned summary cards (trip analysis, Lookout, Sunny windows). File: `SafetyCard.tsx` (`AlertStrip`). 22 Oct.
+- Map key: one filter row, with the other symbols in a bottom-left corner overlay (a strip on phones). File: `WorldWeatherMap.tsx` (`MapKey`). 22 Oct.
+- Puff's Lookout header card: white card with a sky band, What Puff spotted beside Your trip, Coming up when quiet, one Puff per page. File: `Lookout.tsx`. 22 Oct.
+- Daydream dates show the next 5; past trips are archived read-only with their fares, snapshots and actual weather kept. Files: `SavedDates.tsx`, `server/tripArchive.ts`. 21 Oct.
+- Live fares: compact expandable rows with a 🧳 hint, aligned columns, phone layout. Logo goes home. Regional-holiday chip and checkbox fixes. 21 Oct.
 - Hokkaido rainfall: larger ERA5 grid, "Rain around here", 4 new via places. Files: `public/rainfall-asia.*`. Built 22 Oct.
 - China (9) and Japan (5) climate zones. File: `src/data/climateZones.json`. Built 22 Oct.
 - Split-monsoon zones on the ratings map and monsoon footprints. Built 22 Oct.
@@ -34,7 +45,17 @@ Feature notes live in the README; full decisions are in project memory (one file
 | UNESCO: library | A chip that opens an expanding row; a "Has UNESCO sites" filter, a "Most UNESCO sites" sort, and the same list on Sunny windows | Popover and a separate column were declined |
 | UNESCO: chip | A plain neutral chip, no UNESCO colour; only "UNESCO page ↗" keeps the accent colour | "too many colours in the page … use a simple chip" |
 | UNESCO: expanded rows | Flat list A with dividers: no grey panel, aligned with the place name, a title line and 2-line description per site, day trips on one line. Used everywhere | "too cluttered and becomes too deeply nested"; "A, with dividers between each heritage site"; "Yes, everywhere" |
-| Mascot | One Puff per page | A second Puff looked cluttered |
+| Mascot | One Puff per page. On Lookout the header Puff is the only one; elsewhere the weather story keeps Puff with a verdict mood | "At most 1 puff in the whole page"; "Let's keep to a single puff for now" |
+| Desktop first | Mockups and checks at desktop width (1280 px) before phone | "this is the primary device choice" |
+| Weather library | A planning bucket list: Getting there, Best months (Sunny windows palette, key behind ⓘ), Next good spell; readiness only when not ready; no year bar | "the bar to indicate year progress is not required" |
+| Library filters | One ⚙ Filters button; only active filters show as chips; "Defer all travel" hidden by default as a quiet note; MFA filter uses each place's own area | "Hide chips when not filtered" |
+| Library groups | Regions with Southeast Asia apart, in the display font with emoji; collapsible; group by Region, Country, Getting there or Flight time | Asked if the first grey band was "consistent with Wanderlast visual design" |
+| Wander list | 🎈 per place, saved on the server; shown in Sunny picks and map popovers; never changes ranking. On the map it's a filter pill, off by default | "the map is getting cluttered … toggle wander list balloons as a filter" |
+| Daydream dates | The next 5 upcoming, then "+N more"; past trips archived automatically, read-only, with no Restore | "drop restore and let it be read-only" |
+| Past-trip data | Keep everything an external API returned: fares, analysis snapshot, actual weather. A past trip's analysis reads stored data only | "save data that required external API calls in the database so that the information can be reused" |
+| Fares table | Compact rows with one expandable detail row at a time; no sideways scroll; price always visible; 🧳 hint | "price should always be visible" |
+| Map legend | Filters row only; everything else in a Map key corner overlay (a strip on phones), closed by default | "too many legend labels"; asked to make it "more sleek" |
+| Recent alerts | Strip under the summary row on all three pages; cards top-aligned; no extra numbers in the Weather card | The row "feels imbalanced" |
 | Booked trips | Called "Puff's Lookout"; several places per trip; places not booked are deleted, but their API data is kept | Wanted whimsy over "Trip watch" |
 | Lookout | No flight-path countdown; MFA checks stay daily (weekly was declined) | — |
 | Insurance | FWD "defer non-essential" = likely not covered, with "confirm with FWD" | The user's choice |
@@ -57,6 +78,17 @@ Feature notes live in the README; full decisions are in project memory (one file
 - whc.unesco.org sits behind Cloudflare. Only link to it; don't fetch from it.
 
 ## Next
+
+0. **Open items from the 21–23 Oct rounds** (none blocks anything):
+   - The first library load after a server start takes about 4 s, and the monthly-ratings scan blocks the server meanwhile. Precomputing at startup would only move the freeze. Left as is until it bothers the user.
+   - Not checked in the browser:
+     - the 🎈 balloon size (12 px) on the map;
+     - country colours with the wander filter on (the "Right now" data wasn't loaded);
+     - the Lookout's Spotted list when there are changes (none were logged yet);
+     - download progress at the new 2-minute pace.
+   - Two small audit items were left unfixed:
+     - if two quick 🎈 taps both fail to save, the client and server lists can differ until a reload;
+     - a Lookout check finishing after "Change plans" can leave a harmless stale state row.
 
 1. **UNESCO flat list:** agreed 23 Oct, not built; waiting on "build it". The exact layout is in `docs/specs/unesco-heritage.md` (items marked "agreed, not built"). The change is in `Heritage.tsx` (`HeritageList`, `ElsewhereList`) and the `.heritage*` CSS. The library row's cell should start in the Place column. Open questions to settle first:
    - "More in <country>" lists can get long (China, Italy). Switch only that list to one line per site, with the description on click?
