@@ -1,6 +1,6 @@
 # Where we left off
 
-Updated 2026-11-30 (every feature now has a design doc in `docs/design/`; memory notes became pointers; the 23 Oct audit is written up below). Update this in place at the end of every round of work.
+Updated 2026-11-30 (30 Nov full-codebase audit in progress; initial passes complete for `server/`, `src/`, and `scripts/`, findings consolidated in `outstanding_findings.md` artifact). Update this in place at the end of every round of work.
 
 ## State right now
 
@@ -97,6 +97,14 @@ Not audited: the Python scripts (beyond how the import writes), `scripts/build-*
 - Changes under `server/` need a dev-server restart.
 - Embassy feeds send over 16 KB of headers, so use `node:https`, not fetch.
 - whc.unesco.org sits behind Cloudflare. Only link to it; don't fetch from it.
+
+## Audit, 30 Nov (in progress — read-only, no fixes yet)
+
+- **Artifact:** `outstanding_findings.md` in the conversation brain dir (`/Users/lowjenhui/.gemini/antigravity/brain/3b2c897f-6c23-4657-a0cd-0fb1e311a913/outstanding_findings.md`).
+- **Completed:** Phases 1 & 2 done — all non-test source files (`server/*.ts`, `src/**`, `scripts/*`, `vite.config.ts`, `index.html`) are audited and recorded in `outstanding_findings.md`. `npm test` (232/232) and `tsc -b` + `tsc -p tsconfig.server.json` pass.
+- **Left to finish the audit:**
+  1. **Phase 3 (highest value next):** Verify the **High** severity findings directly in the source files (filtering false positives & checking against `docs/design/*`) so fixes target real bugs.
+  2. **Optional:** Audit test files (`server/*.test.ts`, `src/**/*.test.ts`, `scripts/test_*.py`) for coverage gaps.
 
 ## Next
 
