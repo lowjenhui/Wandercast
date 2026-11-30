@@ -1,0 +1,16 @@
+{
+  "source": {
+    "name": "ERA5 monthly averaged reanalysis, total precipitation \u2014 mean 1991\u20132020",
+    "url": "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-monthly-means",
+    "citation": "Hersbach et al. (2023): ERA5 monthly averaged data on single levels from 1940 to present. Copernicus Climate Change Service (C3S) Climate Data Store, DOI 10.24381/cds.f17050d7."
+  },
+  "units": "mm/month",
+  "lat0": 55.0,
+  "dlat": -0.25,
+  "nlat": 401,
+  "lon0": 60.0,
+  "dlon": 0.25,
+  "nlon": 381,
+  "months": 12,
+  "max": 2325
+}

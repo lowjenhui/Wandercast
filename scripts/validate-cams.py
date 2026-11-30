@@ -34,6 +34,7 @@ Usage:
                                                         # city = the case id without its month, e.g. kuala-lumpur
   python3 scripts/validate-cams.py --days               # also print every day
   python3 scripts/validate-cams.py --source forecast    # the CAMS forecast archive instead (2015 on)
+  python3 scripts/validate-cams.py --acag               # compare with ACAG satellite PM2.5 and rescale CAMS to it
 
 Downloads are kept in data/cams-validate/, so a rerun costs nothing.
 Tests: python3 scripts/test_validate_cams.py
@@ -298,6 +299,56 @@ def summary(days: dict) -> dict:
     }
 
 
+# ------------------------------------------------------------------ ACAG satellite PM2.5
+
+# ACAG V6.GL.02.04 (Washington University in St. Louis): monthly mean surface PM2.5 from satellite
+# aerosol optical depth, calibrated to ground monitors, 0.1° grid, 1998–2023, CC-BY 4.0.
+# https://sites.wustl.edu/acag/datasets/surface-pm2-5 — the 0.1° files are on WashU Box
+# (V6.GL.02.04-0p10 › GL › Monthly › <year>), named V6GL02.04.CNNPM25.0p10.GL.YYYYMM-YYYYMM.nc.
+ACAG_LAST_YEAR = 2023
+
+
+def acag_file(folder: Path, month: str):
+    """(path, month used) for the case month, or the same month in ACAG's last year if it's later."""
+    use = month if int(month[:4]) <= ACAG_LAST_YEAR else f"{ACAG_LAST_YEAR}{month[4:]}"
+    path = folder / f"V6GL02.04.CNNPM25.0p10.GL.{use.replace('-', '')}-{use.replace('-', '')}.nc"
+    return (path, use) if path.exists() else (None, use)
+
+
+def acag_mean(path: Path, lat: float, lon: float, half: float = 0.0):
+    """Mean monthly PM2.5 (µg/m³) over cells within `half` degrees of (lat, lon); 0 = the nearest cell."""
+    import h5py
+    import numpy as np
+
+    with h5py.File(path, "r") as f:
+        lats, lons = f["lat"][:], f["lon"][:]
+        if half <= 0:
+            i, j = int(np.abs(lats - lat).argmin()), int(np.abs(lons - lon).argmin())
+            v = float(f["PM25"][i, j])
+            return None if math.isnan(v) or v < 0 else v  # sea and missing cells are negative
+        ii = np.where(np.abs(lats - lat) <= half)[0]
+        jj = np.where(np.abs(lons - lon) <= half)[0]
+        if not len(ii) or not len(jj):
+            return None
+        block = f["PM25"][ii.min(): ii.max() + 1, jj.min(): jj.max() + 1].astype(float)
+        block[block < 0] = np.nan
+        if np.isnan(block).all():
+            return None
+        v = float(np.nanmean(block))
+        return None if math.isnan(v) else v
+
+
+def rescale(days: dict, target: float) -> dict:
+    """CAMS days scaled so the month's mean PM2.5 equals `target`, keeping the day-to-day shape."""
+    mean = statistics.mean(d["pm25"] for d in days.values())
+    k = target / mean if mean else 1.0
+    out = {}
+    for day, d in days.items():
+        pm25 = d["pm25"] * k
+        out[day] = {**d, "pm25": round(pm25, 1), "aqi": aqi_pm25(pm25), "psi": psi_pm25(pm25)}
+    return out
+
+
 # ------------------------------------------------------------------ AQICN reference
 
 
@@ -362,6 +413,8 @@ def main() -> None:
     ap.add_argument("--source", choices=["reanalysis", "forecast"], default="reanalysis",
                     help="CAMS reanalysis EAC4 (default) or the archive of CAMS forecasts (2015 on)")
     ap.add_argument("--cache", default=str(ROOT / "data" / "cams-validate"))
+    ap.add_argument("--acag", nargs="?", const=str(ROOT / "data" / "acag-validate"), metavar="DIR",
+                    help="compare with ACAG monthly PM2.5 files in DIR (default data/acag-validate) and rescale CAMS to them")
     args = ap.parse_args()
 
     refs = {}
@@ -394,6 +447,18 @@ def main() -> None:
             continue
         print(f"  typical AQI {s['typical']} ({band(s['typical'])}), PSI ≈ {s['psi_typical']} · worst {s['worst']} ({band(s['worst'])})")
         print(f"  bad-air days {s['bad_share']:.0%} of {s['days']} · main cause {s['cause']}")
+        if args.acag:
+            path, used = acag_file(Path(args.acag), month)
+            if not path:
+                print(f"  ACAG: no file for {used}")
+            else:
+                city, area = acag_mean(path, lat, lon), acag_mean(path, lat, lon, 0.375)
+                cams_mean = statistics.mean(d["pm25"] for d in days.values())
+                proxy = f" (from {used}: ACAG ends in {ACAG_LAST_YEAR})" if used != month else ""
+                area_txt = "—" if area is None else f"{area:.1f}"
+                print(f"  ACAG mean PM2.5 {city:.1f} µg/m³ in the city cell, {area_txt} over the CAMS cell{proxy}; CAMS {cams_mean:.1f} (× {city / cams_mean:.2f})")
+                r = summary(rescale(days, city))
+                print(f"  rescaled to ACAG: typical AQI {r['typical']} ({band(r['typical'])}), PSI ≈ {r['psi_typical']} · worst {r['worst']} · bad-air days {r['bad_share']:.0%}")
         ref = refs.get(cid.rsplit("-", 2)[0])
         if ref is not None:
             c = compare(days, ref)

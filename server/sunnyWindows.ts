@@ -13,15 +13,18 @@
 // of the years Sunny windows needs are complete.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { readJson, send } from './http';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bestTimeFetchRange } from '../src/lib/bestTime';
 import { monthRatings, type MonthRating, type YearMonthStats } from '../src/lib/monthRatings';
 import { curatedSeasonalRisks } from '../src/services/seasonalRisks';
-import { haversineKm, SIN_AIRPORT } from '../src/lib/geo';
+import { addDays, todayUTC } from '../src/lib/dates';
+import { haversineKm, kmBetween, SIN_AIRPORT } from '../src/lib/geo';
 import type { DB } from './db';
 import type { SavedRanges } from './savedRanges';
-import { kmBetween, type SeedPoint } from './seeder';
+import { isArchived } from './tripArchive';
+import type { SeedPoint } from './seeder';
 import { unitsFor, type Upstream } from './upstream';
 import { DAILY_VARS, type Loc, type WeatherCache } from './weatherCache';
 
@@ -29,17 +32,13 @@ import { DAILY_VARS, type Loc, type WeatherCache } from './weatherCache';
 const SETTLE_DAYS = 11;
 /** A year counts as complete with this share of its days stored. */
 const COMPLETE_SHARE = 0.95;
-/** Library responses are reused this long (the coverage query scans the whole history table). */
-const LIBRARY_TTL_MS = 30_000;
+/** Library responses are reused this long: the coverage query scans the whole history table and
+ *  blocks the server (node:sqlite is synchronous) for about a second, so download progress
+ *  refreshes at this pace rather than after every year fetched. */
+const LIBRARY_TTL_MS = 2 * 60_000;
 /** Monthly ratings change only as history arrives, so they're recomputed less often. */
 const MONTHS_TTL_MS = 10 * 60_000;
 
-const todayUTC = () => new Date().toISOString().slice(0, 10);
-function addDays(s: string, n: number) {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 const dayCount = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;
 const key = (l: Loc) => `${l.lat},${l.lon}`;
 
@@ -161,9 +160,8 @@ export class SunnyPrefetcher {
   /** Daydream-date destinations (by trip start), library requests (oldest first), then popular
    *  destinations (nearest to Singapore first). */
   private wanted(): Wanted[] {
-    const today = todayUTC();
     // list() is ordered by start, end, id: chronological.
-    const order = new Map(this.saved.list().filter((r) => r.end >= today).map((r, i) => [r.id, i]));
+    const order = new Map(this.saved.list().filter((r) => !isArchived(r)).map((r, i) => [r.id, i]));
     const saved = this.saved
       .destinations()
       .filter((d) => order.has(d.range_id))
@@ -208,7 +206,6 @@ export class SunnyPrefetcher {
       this.active = key(this.cache.resolve('era5', w));
       this.waitingReason = null;
       await this.cache.ensureEra5([w], part.start, part.end, { seed: true, lane: 'saved', maxUnitsPerRequest: 240 });
-      this.library = null;
       return true;
     }
     this.active = null;
@@ -336,11 +333,6 @@ export class SunnyPrefetcher {
 
   /** GET /api/library, POST /api/library/download. */
   handler() {
-    const send = (res: ServerResponse, status: number, body: unknown) => {
-      res.statusCode = status;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify(body));
-    };
     return async (req: IncomingMessage, res: ServerResponse, next: () => void, onQueued: () => void) => {
       const url = new URL(req.url ?? '/', 'http://local');
       if (url.pathname === '/api/library' && req.method === 'GET') {
@@ -349,9 +341,7 @@ export class SunnyPrefetcher {
       }
       if (url.pathname === '/api/library/download' && req.method === 'POST') {
         try {
-          const chunks: Buffer[] = [];
-          for await (const c of req) chunks.push(c as Buffer);
-          const err = this.request(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as Record<string, unknown>);
+          const err = this.request((await readJson(req)) as Record<string, unknown>);
           if (err) return send(res, 400, { error: true, reason: err });
           onQueued();
           return send(res, 202, { queued: true });

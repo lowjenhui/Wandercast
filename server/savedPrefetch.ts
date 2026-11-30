@@ -8,9 +8,11 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isArchived } from './tripArchive';
 import { isBooked, type SavedRange, type SavedRanges } from './savedRanges';
 import { climateZoneCities, gateways, landOnlyPlaces } from './seeder';
 import { unitsFor, type Upstream } from './upstream';
+import { addDays, todayUTC } from '../src/lib/dates';
 import { DAILY_VARS, FORECAST_DAYS, roundLoc, type Loc, type WeatherCache } from './weatherCache';
 
 const SEA = new Set(['BN', 'KH', 'ID', 'LA', 'MY', 'MM', 'PH', 'SG', 'TH', 'TL', 'VN']);
@@ -22,16 +24,10 @@ export interface MapPoint extends Loc {
   cc: string;
 }
 
-function addDays(s: string, n: number) {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 /** Progress recounts what's stored at most this often, so data added by something other than
  *  this prefetcher (searches, scripts/import-era5-cds.py) shows up while it is idle or waiting. */
 const RESCAN_MS = 60_000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
-const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 function shiftYears(s: string, years: number): string {
   const [y, m, d] = s.split('-').map(Number);
@@ -171,9 +167,8 @@ export class SavedPrefetcher {
 
   /** Ranges that still matter (not already over), in queue order. */
   private queue(): SavedRange[] {
-    const today = todayUTC();
     // Booked trips don't need map-wide weather any more (Puff's Lookout watches one place).
-    const list = this.saved.list().filter((r) => r.end >= today && !isBooked(r));
+    const list = this.saved.list().filter((r) => !isArchived(r) && !isBooked(r));
     const pri = new Map(this.priority.map((id, i) => [id, i]));
     return list.sort((a, b) => (pri.get(a.id) ?? 1e9) - (pri.get(b.id) ?? 1e9) || a.start.localeCompare(b.start));
   }
@@ -248,7 +243,6 @@ export class SavedPrefetcher {
   }
 
   progress(r: SavedRange): RangeProgress {
-    const today = todayUTC();
     const s = this.stateFor(r);
     if (!s.scanned || Date.now() - s.scannedAt > RESCAN_MS) this.rescan(s);
     const placesDone = s.done.filter(Boolean).length;
@@ -256,7 +250,7 @@ export class SavedPrefetcher {
     const stored = s.done.reduce((a, d, i) => a + (d ? this.totalParts(s) : s.parts[i]), 0);
     const pct = total ? Math.floor((stored / total) * 100) : 100;
     const base = { id: r.id, places: this.points.length, placesDone, years: s.windows.length, forecast: Boolean(s.forecast), pct };
-    if (r.end < today) return { ...base, state: 'past', detail: 'These dates have passed.' };
+    if (isArchived(r)) return { ...base, state: 'past', detail: 'These dates have passed.' };
     if (placesDone === this.points.length) return { ...base, state: 'complete', detail: 'Weather data saved for all map places.' };
     if (this.activeId === r.id && !this.waitingReason) return { ...base, state: 'fetching', detail: 'Fetching weather data…' };
     if (this.waitingReason) return { ...base, state: 'waiting', detail: this.waitingReason };

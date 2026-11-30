@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { openDb } from './db';
 import { buildMapPoints, SavedPrefetcher, typicalWindows } from './savedPrefetch';
-import { SavedRanges } from './savedRanges';
+import { SavedRanges, type SavedRange } from './savedRanges';
+import { isArchived } from './tripArchive';
 import { Upstream } from './upstream';
 import { WeatherCache } from './weatherCache';
 
@@ -47,6 +48,24 @@ describe('saved travel dates pre-fetch', () => {
       expect(pf.progress(r)).toMatchObject({ placesDone: 1, pct: 100, state: 'complete' });
     } finally {
       clock.mockRestore();
+    }
+  });
+
+  it('treats a trip as past from local midnight after it ends, like the read-only rule', () => {
+    // 01:00 local on 24 Oct is still 23 Oct in UTC east of Greenwich (e.g. Singapore).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 24, 1, 0));
+    try {
+      const db = openDb(':memory:');
+      const up = new FakeUpstream(db);
+      const saved = new SavedRanges(db);
+      const r = saved.add({ start: '2026-10-20', end: '2026-10-23' }) as SavedRange;
+      const pf = new SavedPrefetcher(new WeatherCache(db, up), up, saved, [{ name: 'Malacca', cc: 'MY', lat: 2.19, lon: 102.25 }]);
+      expect(isArchived(r)).toBe(true);
+      expect(pf.progress(r).state).toBe('past');
+      expect(pf.hasWork()).toBe(false);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

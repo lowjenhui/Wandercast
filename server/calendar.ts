@@ -4,7 +4,8 @@
 // regional and observance days), falling back to Nager.Date. Refreshed every 30 days.
 // Events: curated rules (eventsData.ts) expanded into dated rows for the surrounding years.
 
-import type { DB } from './db';
+import { tx, type DB } from './db';
+import { addDays } from '../src/lib/dates';
 import { EVENTS, type EventDef } from './eventsData';
 
 export interface HolidayRow {
@@ -66,11 +67,6 @@ export function initCalendarTables(db: DB) {
 // ---------------------------------------------------------------- ICS parsing
 
 const ymd = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
-function addDays(s: string, n: number) {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 
 export function parseIcs(text: string): Omit<HolidayRow, 'country' | 'source'>[] {
   const unfolded = text.replace(/\r?\n[ \t]/g, '');
@@ -228,16 +224,11 @@ export class CalendarStore {
     }
 
     const ins = this.db.prepare('INSERT OR REPLACE INTO holidays (country, date, name, kind, regions, tentative, source) VALUES (?,?,?,?,?,?,?)');
-    this.db.exec('BEGIN');
-    try {
+    tx(this.db, () => {
       if (rows.length) this.db.prepare('DELETE FROM holidays WHERE country = ?').run(cc);
       rows.forEach((r) => ins.run(cc, r.date, r.name, r.kind, r.regions, r.tentative, source));
       this.db.prepare('INSERT OR REPLACE INTO holiday_fetch (country, fetched_at, source, ok) VALUES (?,?,?,?)').run(cc, Date.now(), source || 'none', rows.length ? 1 : 0);
-      this.db.exec('COMMIT');
-    } catch (e) {
-      this.db.exec('ROLLBACK');
-      throw e;
-    }
+    });
     this.rebuildEvents(cc);
   }
 
@@ -248,8 +239,7 @@ export class CalendarStore {
     const ins = this.db.prepare(
       'INSERT OR REPLACE INTO events (id, start, end, name, country, place, lat, lon, impact, category, timing, note, source_name, source_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     );
-    this.db.exec('BEGIN');
-    try {
+    tx(this.db, () => {
       for (const def of defs) {
         this.db.prepare('DELETE FROM events WHERE id = ?').run(def.id);
         for (let y = year - 1; y <= year + 2; y++) {
@@ -258,11 +248,7 @@ export class CalendarStore {
           }
         }
       }
-      this.db.exec('COMMIT');
-    } catch (e) {
-      this.db.exec('ROLLBACK');
-      throw e;
-    }
+    });
   }
 
   holidays(cc: string, start: string, end: string): HolidayRow[] {

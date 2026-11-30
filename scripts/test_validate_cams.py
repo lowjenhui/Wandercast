@@ -108,5 +108,24 @@ class Cases(unittest.TestCase):
             self.assertTrue(-90 <= lat <= 90 and -180 <= lon <= 180)
 
 
+class Acag(unittest.TestCase):
+    def test_rescale_keeps_the_shape(self):
+        days = {"2019-09-01": {"pm25": 20.0, "cause": "smoke"}, "2019-09-02": {"pm25": 60.0, "cause": "smoke"}}
+        out = cams.rescale(days, 20.0)  # mean 40 → 20: halve every day
+        self.assertEqual([d["pm25"] for d in out.values()], [10.0, 30.0])
+        self.assertEqual(out["2019-09-02"]["aqi"], cams.aqi_pm25(30))
+        self.assertEqual(out["2019-09-01"]["cause"], "smoke")
+
+    def test_file_for_later_years_uses_the_last_acag_year(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "V6GL02.04.CNNPM25.0p10.GL.202312-202312.nc").write_bytes(b"")
+            path, used = cams.acag_file(folder, "2024-12")
+            self.assertEqual(used, "2023-12")
+            self.assertIsNotNone(path)
+            self.assertEqual(cams.acag_file(folder, "2019-09"), (None, "2019-09"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,7 @@ import type { Place } from './types';
 import { WorldWeatherMap } from './components/WorldWeatherMap';
 import { BestTime, type WhenTarget } from './components/BestTime';
 import { WeatherLibrary } from './components/WeatherLibrary';
+import type { UnescoSite } from './lib/unesco';
 import { nearestAirports } from './services/airports';
 import type { LibraryPlace } from './services/library';
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from './lib/bestTime';
@@ -205,6 +206,8 @@ export default function App() {
   // Planner linking: hovering a suggestion highlights it on the map; clicking zooms there.
   const [hovered, setHovered] = useState<Destination | null>(null);
   const [focusReq, setFocusReq] = useState<{ dest: Destination; nonce: number } | null>(null);
+  // A UNESCO site to pin on the planner map ("Show on map" in the library).
+  const [siteReq, setSiteReq] = useState<{ site: UnescoSite; nonce: number } | null>(null);
   // The destination selected in Sunny picks or pinned on the map (its card expands).
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const onMapSelect = useCallback((d: Destination | null) => setSelectedId(d ? destinationId(d) : null), []);
@@ -306,7 +309,7 @@ export default function App() {
       {mode === 'library' ? (
         <main className="page">
           <BackBar label="← Back to planner" onBack={() => goBack(plannerMode)} context="📚 Weather library" />
-          <WeatherLibrary onOpen={(p) => void whenFromLibrary(p)} />
+          <WeatherLibrary onOpen={(p) => void whenFromLibrary(p)} onShowOnMap={(site) => (setSiteReq({ site, nonce: Date.now() }), goBack(plannerMode))} />
         </main>
       ) : mode === 'when' && whenTarget ? (
         <main className="page">
@@ -443,6 +446,7 @@ export default function App() {
               onSelectDest={onMapSelect}
               highlight={hovered}
               focusRequest={focusReq}
+              siteRequest={siteReq}
               showVia={showVia}
               onShowViaChange={setShowVia}
               showAdvisories={showAdvisories}

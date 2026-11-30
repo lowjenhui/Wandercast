@@ -7,7 +7,7 @@
 //   GET /api/climate/enso   → { source, fetchedAt, series: [{ year, season, anom }] }
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { DB } from './db';
+import { tx, type DB } from './db';
 
 export const ONI_URL = 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt';
 const REFRESH_MS = 7 * 24 * 3600_000;
@@ -55,10 +55,10 @@ export class EnsoStore {
       const rows = parseOni(await res.text());
       if (rows.length < 100) throw new Error('Unexpected ONI file format');
       const ins = this.db.prepare('INSERT OR REPLACE INTO enso_oni (year, season, anom) VALUES (?, ?, ?)');
-      this.db.exec('BEGIN');
-      rows.forEach((r) => ins.run(r.year, r.season, r.anom));
-      this.db.prepare("INSERT OR REPLACE INTO seed_state (key, value) VALUES ('enso_fetched_at', ?)").run(String(Date.now()));
-      this.db.exec('COMMIT');
+      tx(this.db, () => {
+        rows.forEach((r) => ins.run(r.year, r.season, r.anom));
+        this.db.prepare("INSERT OR REPLACE INTO seed_state (key, value) VALUES ('enso_fetched_at', ?)").run(String(Date.now()));
+      });
     } catch (e) {
       // Keep serving the stored copy; only fail when there is nothing stored at all.
       if (this.count() === 0) throw e;

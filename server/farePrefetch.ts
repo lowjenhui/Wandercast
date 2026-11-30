@@ -10,12 +10,12 @@
 //   while the allowance has room beyond the reserve kept for searches people make.
 
 import type { FareCache } from './fareCache';
+import { localToday } from './tripArchive';
 import { isBooked, type SavedRanges } from './savedRanges';
 
 const ORIGIN = 'SIN';
 /** A request that failed (e.g. no fares on the route, rejected key) is retried after this. */
 const RETRY_MS = 3600_000;
-const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 export type PlanFn = (origin: string, destination: string, start: string, end: string, today: string) => string[];
 
@@ -32,7 +32,7 @@ export class FarePrefetcher {
   ) {}
 
   /** Fare request paths still to fetch, newest destination first. */
-  pending(today = todayUTC()): string[] {
+  pending(today = localToday()): string[] {
     const ranges = new Map(this.saved.list().filter((r) => r.start >= today && !isBooked(r)).map((r) => [r.id, r]));
     const paths = this.saved
       .destinations()

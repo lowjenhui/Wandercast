@@ -6,19 +6,15 @@
 // The main range is split by calendar year so progress moves steadily and requests stay small.
 
 import { tripFetchPlan, type FetchRange } from '../src/lib/tripFetchPlan';
+import { isArchived } from './tripArchive';
 import { isBooked, type SavedDestination, type SavedRange, type SavedRanges } from './savedRanges';
 import { unitsFor, type Upstream } from './upstream';
+import { addDays, todayUTC } from '../src/lib/dates';
 import { DAILY_VARS, type WeatherCache } from './weatherCache';
 
 /** ERA5 days newer than this are always re-fetched by the cache, so the prefetch stops short. */
 const SETTLE_DAYS = 11;
 
-const todayUTC = () => new Date().toISOString().slice(0, 10);
-function addDays(s: string, n: number) {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 const dayCount = (r: FetchRange) => Math.round((Date.parse(r.end) - Date.parse(r.start)) / 86_400_000) + 1;
 
 /** The ranges to store for a trip, split by calendar year and clipped to settled ERA5 days. */
@@ -70,8 +66,7 @@ export class DestinationPrefetcher {
   }
 
   private queue(): { r: SavedRange; d: SavedDestination }[] {
-    const today = todayUTC();
-    const ranges = new Map(this.saved.list().filter((r) => r.end >= today).map((r) => [r.id, r]));
+    const ranges = new Map(this.saved.list().filter((r) => !isArchived(r)).map((r) => [r.id, r]));
     // Newest additions first: they're the ones the user is looking at.
     return this.saved
       .destinations()
@@ -110,7 +105,7 @@ export class DestinationPrefetcher {
   }
 
   progress(r: SavedRange, d: SavedDestination): DestinationProgress {
-    if (r.end < todayUTC()) return { pct: 100, state: 'past', detail: 'These dates have passed.' };
+    if (isArchived(r)) return { pct: 100, state: 'past', detail: 'These dates have passed.' };
     const parts = this.parts(r);
     const total = parts.reduce((a, p) => a + dayCount(p), 0);
     const miss = this.missing(r, d).reduce((a, p) => a + dayCount(p), 0);

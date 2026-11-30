@@ -8,47 +8,47 @@ import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import {
   aqiCategory,
-  classifyCurrent,
   describeWeatherCode,
   detectPhenomena,
-  type Classified,
   type ConditionClass,
   type Phenomenon,
 } from '../lib/currentConditions';
 import type { MonsoonRegime } from '../data/monsoons';
 import { formatShortDate, monthName, monthsInRange, todayISO } from '../lib/dates';
 import { loadRainfall, loadRainfallAsia, NestedRain, rainSourceLabel, tripMonthWeights, type RainField, type RainGrid } from '../lib/rainfall';
-import { rateOutlook, RATING_CLASS } from '../lib/outlook';
-import type { Suitability } from '../lib/weatherAnalysis';
 import { services } from '../services';
-import { loadCities, loadCountryPoints, type CityPoint, type CountryPoint } from '../services/currentWeather';
-import { datedRouteNotes, destinationId, directAirlinesOn, ferryText, landOnly, landText, loadDestinations, viaText, loadDirectCities, loadFerryDestinations, type Destination, type DirectCity, type FerryDestination } from '../services/destinations';
+import type { CityPoint, CountryPoint } from '../services/currentWeather';
+import { datedRouteNotes, destinationId, directAirlinesOn, ferryText, landOnly, landText, viaText, type Destination } from '../services/destinations';
 import { haversineKm } from '../lib/geo';
 import { searchPlaces, type SearchItem } from '../lib/placeSearch';
 import { GDACS_SOURCE, type Hazard } from '../services/hazards';
 import { RECENT_RAIN_LABEL, timesNormal, type RecentRain } from '../lib/recentRain';
 import { getRecentRainAll, nearestRecentRain } from '../services/recentRain';
 import { describePlan, getOutlookStore, type OutlookPlan, type TripOutlook } from '../services/tripOutlook';
-import { PointStore, type PointData, type PointRequest } from '../services/weatherStore';
-import type { Place, SeasonalRisk } from '../types';
+import { PointStore, type PointRequest } from '../services/weatherStore';
+import type { Place } from '../types';
 import { CacheStatus } from './CacheStatus';
 import { MapFinder, type FinderRow, type FoundPlace } from './MapFinder';
 import { OutlookDetails } from './OutlookDetails';
 import { MonsoonFootprints, MonsoonLabels, MonthControls, NearbyRain, RainDetails, RainLegend, useRainRaster, ZoneSides, type RasterView } from './RainLayer';
 import { nearbyPlaces, type NearbyCandidate } from '../lib/nearbyRain';
 import { Badge, Notice, type Tone } from './ui';
+import { DIRECT_DEDUPE_KM, useMapData, type MapCity } from './mapData';
+import { evaluate, evaluateDates, useDatesRatings, useNowRatings, useOnScreenRequests, type DatesEval, type Evaluated } from './mapRatings';
 import { AdvisoryLine, AlertLine } from './SafetyCard';
 import { onWanderList, useWanderList } from '../services/wander';
+import { useUnesco } from '../services/unesco';
+import type { UnescoSite } from '../lib/unesco';
+import { SiteDetails } from './Heritage';
 import { regionMatches, type PageLevel, type Zone } from '../lib/advisory';
 import { useAdvisories } from '../services/advisories';
-import { loadClimateZones, regimesForCountry, regimeWhere, zoneAt, zoneFor, type ClimateZone, type ClimateZones } from '../lib/climateZones';
+import { regimesForCountry, regimeWhere, zoneAt, zoneFor, type ClimateZone } from '../lib/climateZones';
 
 const W = 960;
 const H = 600;
 const SINGAPORE: [number, number] = [103.82, 1.35];
 const HOME_BOUNDS: [[number, number], [number, number]] = [[92, 23], [128, -11]]; // SE Asia
 const MAX_CITY_DOTS = 260;
-const DIRECT_DEDUPE_KM = 25;
 const MIN_DOT_GAP = 16; // px in viewBox units
 
 /** Marker outline for places reached only overland: dash-dot, distinct from ferry (dashed) and via (dotted). */
@@ -63,18 +63,6 @@ const ALL_MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 /** Below this map width the pinned popover docks as a panel just under the map. */
 const DOCK_BELOW_PX = 600;
 
-/** A city on the live map; direct-flight cities from SIN come first and are always eligible. */
-type MapCity = CityPoint & { direct?: DirectCity; ferry?: FerryDestination; via?: Destination; /** Overland from Singapore: the place itself when land-only, or the overland option of a flight, ferry or via place. */ land?: Destination; /** A plain city within 10 km of a gateway place (shown only when gateways are hidden). */ nearVia?: boolean };
-
-interface StaticData {
-  shapes: Feature<Geometry, { name: string }>[];
-  countries: CountryPoint[];
-  /** Direct-flight cities first, then GeoNames cities by weight (minus duplicates of direct ones). */
-  cities: MapCity[];
-  destinations: Destination[];
-  directSource: string;
-}
-
 type Target =
   | { type: 'country'; point: CountryPoint }
   | { type: 'city'; point: CityPoint }
@@ -84,7 +72,9 @@ type Target =
   /** A climate zone of a country with more than one rainy season (Sri Lanka's east…). */
   | { type: 'zone'; zone: ClimateZone; country: CountryPoint }
   /** A place picked in the finder (or carried over from another view), shown in the form each view needs. */
-  | { type: 'place'; place: FoundPlace };
+  | { type: 'place'; place: FoundPlace }
+  /** A UNESCO World Heritage site (🏛 UNESCO layer). */
+  | { type: 'unesco'; site: UnescoSite };
 
 /** A pinned popover: what was clicked (none over open sea in rainfall mode) and where. */
 interface Pin {
@@ -92,20 +82,6 @@ interface Pin {
   lat: number;
   lon: number;
   regime: MonsoonRegime | null;
-}
-
-interface Evaluated {
-  data: PointData;
-  cls: Classified;
-}
-
-interface DatesEval {
-  outlook: TripOutlook | null | undefined;
-  /** Set while the place's history isn't stored yet. */
-  pending?: TripOutlook;
-  suitability: Suitability | null;
-  cls: ConditionClass | null;
-  risks: SeasonalRisk[];
 }
 
 // Placeholder so hooks can subscribe before travel dates exist.
@@ -170,14 +146,8 @@ function minPopulation(k: number): number | null {
   return 0;
 }
 
-const countryId = (p: CountryPoint) => `c:${p.ccn3}`;
 /** Stable id for a found place with no marker of its own. */
 const foundId = (p: { lat: number; lon: number }) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
-
-function evaluate(data: PointData | null | undefined, hazards: Hazard[], lat: number, lon: number): Evaluated | null {
-  if (!data?.weather) return null;
-  return { data, cls: classifyCurrent(data.weather, data.aq, hazards, { lat, lon }) };
-}
 
 function phenomenaFor(ev: Evaluated, hazards: Hazard[], lat: number, lon: number, cc: string): Phenomenon[] {
   const month = Number(ev.data.weather!.time.slice(5, 7));
@@ -191,14 +161,6 @@ function phenomenaFor(ev: Evaluated, hazards: Hazard[], lat: number, lon: number
     seasonal: services.risks.risksFor(place, [month]),
     cc,
   });
-}
-
-function evaluateDates(raw: TripOutlook | null | undefined, cc: string, lat: number, lon: number, months: number[]): DatesEval {
-  const risks = services.risks.risksFor({ countryCode: cc, latitude: lat, longitude: lon } as Place, months);
-  // Not stored yet (fewer than 3 of 5 years): shown as "no data" until the background fills it.
-  const o = raw?.pending ? null : raw;
-  const suitability = o ? rateOutlook(o, risks) : null;
-  return { outlook: o, pending: raw?.pending ? raw : undefined, suitability, cls: suitability ? RATING_CLASS[suitability.rating] : null, risks };
 }
 
 function shortBasis(plan: OutlookPlan | undefined): string {
@@ -226,6 +188,7 @@ export function WorldWeatherMap({
   showAdvisories = true,
   onShowAdvisoriesChange,
   datesLabel,
+  siteRequest,
 }: {
   start?: string;
   end?: string;
@@ -250,14 +213,44 @@ export function WorldWeatherMap({
   /** Hatch areas with an MFA travel advisory or notice (on by default). */
   showAdvisories?: boolean;
   onShowAdvisoriesChange?: (v: boolean) => void;
+  /** Turn on the 🏛 UNESCO layer and pin this site (e.g. "Show on map" in the library). */
+  siteRequest?: { site: UnescoSite; nonce: number } | null;
 }) {
-  const [stat, setStat] = useState<StaticData | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [hazards, setHazards] = useState<Hazard[]>([]);
+  const { stat, loadError, hazards, hazardError, climate } = useMapData();
   const wander = useWanderList();
-  const [hazardError, setHazardError] = useState<string | null>(null);
-  // Climate zones (Sri Lanka's two monsoon sides…); without them countries are coloured whole.
-  const [climate, setClimate] = useState<ClimateZones | null>(null);
+  // 🎈 Wander list filter: only your wander-list places (with balloons). Remembered per browser.
+  const [wanderOnly, setWanderOnlyState] = useState(() => {
+    try {
+      return localStorage.getItem(WANDER_ONLY_PREF) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setWanderOnly = (v: boolean) => {
+    setWanderOnlyState(v);
+    try {
+      localStorage.setItem(WANDER_ONLY_PREF, v ? '1' : '0');
+    } catch {
+      /* storage unavailable: lasts this visit */
+    }
+  };
+  // 🏛 UNESCO layer: every World Heritage site. Remembered per browser; the list loads when first shown.
+  const [unescoOn, setUnescoOnState] = useState(() => {
+    try {
+      return localStorage.getItem(UNESCO_PREF) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setUnescoOn = (v: boolean) => {
+    setUnescoOnState(v);
+    try {
+      localStorage.setItem(UNESCO_PREF, v ? '1' : '0');
+    } catch {
+      /* storage unavailable: lasts this visit */
+    }
+  };
+  const unescoSites = useUnesco(unescoOn);
   const [t, setT] = useState<ZoomTransform>(zoomIdentity);
   const [hover, setHover] = useState<{ target: Target; x: number; y: number } | null>(null);
   // The clicked place, anchored where it was clicked; shown as a popover on the map.
@@ -341,66 +334,6 @@ export function WorldWeatherMap({
   useEffect(() => setRainHover(null), [rainMode]);
   const tripMonths = useMemo(() => (datesValid ? monthsInRange(start!, end!) : []), [datesValid, start, end]);
   const status = dates ? oStore.getStatus() : store.getStatus();
-
-  // Static geometry, countries, cities and destinations.
-  useEffect(() => {
-    let alive = true;
-    Promise.all([import('world-atlas/countries-110m.json'), loadCountryPoints(), loadCities(), loadDestinations(), loadDirectCities(), loadFerryDestinations()])
-      .then(([topoModule, countries, cities, destinations, direct, ferries]) => {
-        const topo = topoModule.default as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
-        const shapes = (feature(topo, topo.objects.countries) as FeatureCollection<Geometry, { name: string }>).features;
-        const directCities: MapCity[] = direct.cities.map((c) => ({
-          id: `dc:${c.code}`,
-          name: c.name,
-          cc: c.cc,
-          lat: c.lat,
-          lon: c.lon,
-          population: 0,
-          weight: Number.POSITIVE_INFINITY,
-          direct: c,
-        }));
-        // Ferry destinations (Batam, Bintan, Desaru…) are always shown like direct-flight cities.
-        const ferryCities: MapCity[] = ferries.destinations.map((f) => ({
-          id: `fc:${f.code}`,
-          name: f.name,
-          cc: f.cc,
-          lat: f.lat,
-          lon: f.lon,
-          population: 0,
-          weight: Number.POSITIVE_INFINITY,
-          ferry: f,
-        }));
-        // Places reached via a direct-flight city (Hoi An via Da Nang…) are also always shown;
-        // they give way to the gateway when zoomed out and separate as you zoom in.
-        const viaCities: MapCity[] = destinations
-          .filter((d) => d.via)
-          .map((d) => ({ id: destinationId(d), name: d.name, cc: d.cc, lat: d.lat, lon: d.lon, population: 0, weight: Number.POSITIVE_INFINITY, via: d }));
-        // Overland places with no flight or ferry of their own (Johor Bahru, Muar…) are always
-        // shown too; places that also have a flight keep their marker and gain the overland option.
-        const landDests = destinations.filter((d) => d.land);
-        const landCities: MapCity[] = landDests
-          .filter(landOnly)
-          .map((d) => ({ id: `lc:${d.code}`, name: d.name, cc: d.cc, lat: d.lat, lon: d.lon, population: 0, weight: Number.POSITIVE_INFINITY, land: d }));
-        const withLand = (c: MapCity): MapCity => {
-          const d = landDests.find((x) => !landOnly(x) && haversineKm(x.lat, x.lon, c.lat, c.lon) < 25);
-          return d ? { ...c, land: d } : c;
-        };
-        const reachable = [...direct.cities, ...ferries.destinations, ...landCities];
-        const others: MapCity[] = cities
-          .filter((c) => !reachable.some((d) => haversineKm(d.lat, d.lon, c.lat, c.lon) < DIRECT_DEDUPE_KM))
-          .map((c) => (viaCities.some((d) => haversineKm(d.lat, d.lon, c.lat, c.lon) < 10) ? { ...c, nearVia: true } : c));
-        if (alive) setStat({ shapes, countries, cities: [...ferryCities.map(withLand), ...landCities, ...directCities.map(withLand), ...viaCities.map(withLand), ...others], destinations, directSource: direct.source });
-      })
-      .catch((e: Error) => alive && setLoadError(e.message));
-    loadClimateZones().then((z) => alive && setClimate(z), () => undefined);
-    services.hazards
-      .getActive()
-      .then((h) => alive && setHazards(h))
-      .catch((e: Error) => alive && setHazardError(e.message));
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // Recent rain vs normal (stored data only): a blue ring on places that have been unusually wet.
   const [recent, setRecent] = useState<RecentRain[]>([]);
@@ -506,6 +439,15 @@ export function WorldWeatherMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest, stat]);
 
+  useEffect(() => {
+    if (!siteRequest || !stat || !svgRef.current || !zoomRef.current) return;
+    setUnescoOn(true);
+    centreOn(siteRequest.site.lon, siteRequest.site.lat, Math.max(t.k, 6));
+    setPin({ target: { type: 'unesco', site: siteRequest.site }, lat: siteRequest.site.lat, lon: siteRequest.site.lon, regime: null });
+    boxRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteRequest, stat]);
+
   /** The destination behind a map target: a dated-view destination, or a direct, ferry or via city. */
   const destFor = (tg: Target): Destination | null => {
     if (tg.type === 'dest') return tg.dest;
@@ -560,7 +502,7 @@ export function WorldWeatherMap({
 
   /** A clicked target as a place that survives a view change (null for hazards and empty areas). */
   const placeFor = (tg: Target): Target | null => {
-    if (tg.type === 'country' || tg.type === 'place' || tg.type === 'zone') return tg;
+    if (tg.type === 'country' || tg.type === 'place' || tg.type === 'zone' || tg.type === 'unesco') return tg;
     if (tg.type === 'city') {
       const c = tg.point;
       return { type: 'place', place: { name: c.name, cc: c.cc, countryName: countryByCc.get(c.cc)?.name, lat: c.lat, lon: c.lon, city: c, dest: destFor(tg) ?? undefined } };
@@ -738,26 +680,30 @@ export function WorldWeatherMap({
     const directGap = t.k < 2 ? 7 : t.k < 4 ? 10 : 12;
     for (let i = 0; i < stat.cities.length && out.length < MAX_CITY_DOTS; i++) {
       const c = stat.cities[i];
-      if (!c.direct && !c.ferry && !c.via && !c.land && (minPop === null || c.weight < minPop)) break; // others sorted by weight, descending
-      // Gateway places only with "Via places" on; plain cities next to them only with it off.
-      if (c.via ? !showVia : c.nearVia && showVia) continue;
+      if (!wanderOnly) {
+        if (!c.direct && !c.ferry && !c.via && !c.land && (minPop === null || c.weight < minPop)) break; // others sorted by weight, descending
+        // Gateway places only with "Via places" on; plain cities next to them only with it off.
+        if (c.via ? !showVia : c.nearVia && showVia) continue;
+      }
       const xy = cityXY[i];
       if (!xy) continue;
       const [x, y] = t.apply(xy);
       if (!onScreen(x, y)) continue;
+      // After the on-screen check, so only visible cities are measured against the wander list.
+      if (wanderOnly && !onWanderList(wander, c.lat, c.lon)) continue;
       const gap = c.direct || c.ferry || c.via || c.land ? directGap : MIN_DOT_GAP;
       if (out.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < gap ** 2)) continue;
       out.push({ city: c, x, y });
     }
     return out;
-  }, [stat, cityXY, t, minPop, dates, showVia]);
+  }, [stat, cityXY, t, minPop, dates, showVia, wanderOnly, wander]);
 
   // Dates view: curated destinations, decluttered.
   const visibleDests = useMemo(() => {
     if (!stat || !dates) return [];
     const out: { dest: Destination; x: number; y: number }[] = [];
     for (const d of stat.destinations) {
-      if (d.via && !showVia) continue;
+      if (wanderOnly ? !onWanderList(wander, d.lat, d.lon) : d.via && !showVia) continue;
       const xy = projection([d.lon, d.lat]);
       if (!xy) continue;
       const [x, y] = t.apply(xy);
@@ -766,64 +712,22 @@ export function WorldWeatherMap({
       out.push({ dest: d, x, y });
     }
     return out;
-  }, [stat, dates, projection, t, showVia]);
+  }, [stat, dates, projection, t, showVia, wanderOnly, wander]);
 
-  // Fetch data for whatever is on screen (debounced); all countries load in the background.
-  useEffect(() => {
-    if (!stat || rainMode) return;
-    const id = window.setTimeout(() => {
-      const visibleCountries = stat.countries.filter((c) => {
-        const xy = projection([c.lon, c.lat]);
-        if (!xy) return false;
-        const [x, y] = t.apply(xy);
-        return onScreen(x, y, 0);
-      });
-      const all = stat.countries.map((c) => ({ id: countryId(c), lat: c.lat, lon: c.lon }));
-      const vis = visibleCountries.map((c) => ({ id: countryId(c), lat: c.lat, lon: c.lon }));
-      // Climate-zone cities colour whole regions, so all of them load with the countries.
-      const zonePts = [...zonePoints.values()];
-      if (dates) {
-        if (outlook!.plan.basis === 'none') return;
-        // History costs one call per year per place, so only what's on screen is fetched.
-        oStore.request([...visibleDests.map(({ dest }) => ({ id: destinationId(dest), lat: dest.lat, lon: dest.lon })), ...vis, ...zonePts.map(({ dest }) => ({ id: destinationId(dest), lat: dest.lat, lon: dest.lon }))]);
-      } else {
-        store.request([...all, ...zonePts.map(({ city }) => ({ id: city.id, lat: city.lat, lon: city.lon }))]);
-        store.request([...visibleCities.map(({ city }) => ({ id: city.id, lat: city.lat, lon: city.lon })), ...vis]);
-      }
-    }, 350);
-    return () => window.clearTimeout(id);
+  // Fetch data for whatever is on screen (debounced), and rate each country and zone.
+  const visibleAt = useCallback(
+    (lat: number, lon: number) => {
+      const xy = projection([lon, lat]);
+      if (!xy) return false;
+      const [x, y] = t.apply(xy);
+      return onScreen(x, y, 0);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stat, t, visibleCities, visibleDests, projection, store, oStore, dates, reloadKey, rainMode, zonePoints]);
-
-  // Per-country evaluations for the active view.
-  const nowEval = useMemo(() => {
-    const m = new Map<string, Evaluated | null>();
-    stat?.countries.forEach((c) => m.set(c.ccn3, evaluate(store.get(countryId(c)), hazards, c.lat, c.lon)));
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stat, version, hazards]);
-
-  const datesEval = useMemo(() => {
-    const m = new Map<string, DatesEval>();
-    if (dates) stat?.countries.forEach((c) => m.set(c.ccn3, evaluateDates(oStore.get(countryId(c)), c.cc, c.lat, c.lon, tripMonths)));
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stat, oVersion, dates, oStore, tripMonths]);
-
-  // Per-zone evaluations, from each zone's city.
-  const nowZoneEval = useMemo(() => {
-    const m = new Map<string, Evaluated | null>();
-    zonePoints.forEach(({ city }, id) => m.set(id, evaluate(store.get(city.id), hazards, city.lat, city.lon)));
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zonePoints, version, hazards]);
-
-  const datesZoneEval = useMemo(() => {
-    const m = new Map<string, DatesEval>();
-    if (dates) zonePoints.forEach(({ dest }, id) => m.set(id, evaluateDates(oStore.get(destinationId(dest)), dest.cc, dest.lat, dest.lon, tripMonths)));
-    return m;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zonePoints, oVersion, dates, oStore, tripMonths]);
+    [projection, t],
+  );
+  useOnScreenRequests({ stat, enabled: !rainMode, dates, plan: outlook?.plan, store, oStore, zonePoints, visibleCities, visibleDests, visibleAt, reloadKey });
+  const { nowEval, nowZoneEval, loaded } = useNowRatings(store, version, stat, zonePoints, hazards);
+  const { datesEval, datesZoneEval } = useDatesRatings(oStore, oVersion, dates, stat, zonePoints, tripMonths);
 
   const countryCat = (ccn3: string): ConditionClass | null =>
     (dates ? datesEval.get(ccn3)?.cls : nowEval.get(ccn3)?.cls.category) ?? null;
@@ -1068,21 +972,6 @@ export function WorldWeatherMap({
     labelBoxes.push(box);
     return <text x={x + 6} y={y + 4} className="map-label">{name}</text>;
   };
-  // When the "Right now" data shown was loaded (newest and oldest across countries).
-  const loaded = useMemo(() => {
-    let min = Infinity;
-    let max = -Infinity;
-    let snapshot = false;
-    stat?.countries.forEach((c) => {
-      const w = store.get(countryId(c))?.weather;
-      if (!w?.loadedAt) return;
-      min = Math.min(min, w.loadedAt);
-      max = Math.max(max, w.loadedAt);
-      snapshot ||= Boolean(w.snapshot);
-    });
-    return max > 0 ? { min, max, snapshot } : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stat, version]);
   const fmtLoaded = (ms: number) =>
     new Date(ms).toLocaleString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   const loadedLabel = loaded
@@ -1199,7 +1088,18 @@ export function WorldWeatherMap({
   };
 
   // Safety first: MFA's advice outranks the weather, so it leads the popover.
-  const details = (target: Target, compact: boolean) => target.type === 'zone' ? zoneDetails(target, compact) : (
+  /** A site's popover names a library place it adds after the nearest map town within 40 km. */
+  const townNear = (site: UnescoSite): string | null => {
+    let best: { name: string; km: number } | null = null;
+    for (const c of stat?.cities ?? []) {
+      const km = haversineKm(site.lat, site.lon, c.lat, c.lon);
+      if (km <= 40 && (!best || km < best.km)) best = { name: c.name, km };
+    }
+    return best?.name ?? null;
+  };
+  const details = (target: Target, compact: boolean) => target.type === 'zone' ? zoneDetails(target, compact) : target.type === 'unesco' ? (
+    <SiteDetails key={target.site.id} site={target.site} compact={compact} town={compact ? null : townNear(target.site)} countryName={countryByCc.get(target.site.ccs[0])?.name} />
+  ) : (
     <>
       {advisoryFor(target)}
       {dates && (target.type === 'country' || target.type === 'dest') ? (
@@ -1403,6 +1303,7 @@ export function WorldWeatherMap({
       )}
 
       {dates && !rainMode && plan?.basis === 'none' && <Notice kind="warn" title="No outlook available"><p>{plan.reason}</p></Notice>}
+      {wanderOnly && !wander.length && <p className="small muted">🎈 Your wander list is empty, so no places are shown. Add places with 🎈 in the Weather library.</p>}
       {status.rateLimitedUntil && <p className="small tone-warning">The free weather service rate limit was reached. More places will load automatically in about a minute.</p>}
 
       <div className="map-box" ref={boxRef} onPointerLeave={() => setHover(null)}>
@@ -1521,9 +1422,29 @@ export function WorldWeatherMap({
               );
             })}
 
+            {/* 🏛 UNESCO: a teal dot per site zoomed out, the 🏛 glyph from regional zoom. */}
+            {unescoOn && !rainMode && unescoSites?.map((site) => {
+              const xy = projection([site.lon, site.lat]);
+              if (!xy) return null;
+              const [x, y] = t.apply(xy);
+              if (!onScreen(x, y)) return null;
+              const target: Target = { type: 'unesco', site };
+              const active = targetKey(target) === hoverKey || targetKey(target) === pinnedKey;
+              return (
+                <g key={`u:${site.id}`} data-name={site.name} className="map-unesco" onPointerMove={(e) => show(e, target)} onClick={(e) => pinAt(e, target)}>
+                  <circle cx={x} cy={y} r={8} fill="transparent" />
+                  {t.k >= 3 ? (
+                    <text x={x} y={y + 5} textAnchor="middle" fontSize={active ? 17 : 13} pointerEvents="none">🏛</text>
+                  ) : (
+                    <circle cx={x} cy={y} r={active ? 4.5 : 3} fill="var(--sea)" stroke="var(--surface-1)" strokeWidth={1} pointerEvents="none" />
+                  )}
+                </g>
+              );
+            })}
+
             <g pointerEvents="none">
               {/* 🎈 Wander list: a small balloon just above each place, at every zoom. */}
-              {wander.map((w) => {
+              {wanderOnly && wander.map((w) => {
                 const xy = projection([w.lon, w.lat]);
                 if (!xy) return null;
                 const [x, y] = t.apply(xy);
@@ -1641,6 +1562,24 @@ export function WorldWeatherMap({
                 Advisories <span aria-hidden>{showAdvisories ? '●' : '○'}</span>
               </button>
             )}
+            <button
+              type="button"
+              className={`via-toggle${wanderOnly ? ' on' : ''}`}
+              aria-pressed={wanderOnly}
+              onClick={() => setWanderOnly(!wanderOnly)}
+              title={wander.length ? 'Show only places on your wander list' : 'Your wander list is empty: add places with 🎈 in the Weather library'}
+            >
+              🎈 Wander list <span aria-hidden>{wanderOnly ? '●' : '○'}</span>
+            </button>
+            <button
+              type="button"
+              className={`via-toggle${unescoOn ? ' on' : ''}`}
+              aria-pressed={unescoOn}
+              onClick={() => setUnescoOn(!unescoOn)}
+              title="UNESCO World Heritage sites"
+            >
+              🏛 UNESCO <span aria-hidden>{unescoOn ? '●' : '○'}</span>
+            </button>
             <button
               type="button"
               className="map-find-btn"
@@ -1878,6 +1817,7 @@ function targetName(t: Target): string {
     : t.type === 'hazard' ? t.hazard.name
     : t.type === 'place' ? t.place.name
     : t.type === 'zone' ? `${t.country.name}: ${t.zone.name}`
+    : t.type === 'unesco' ? t.site.name
     : t.name;
 }
 
@@ -1888,6 +1828,7 @@ function targetKey(t: Target): string {
     : t.type === 'hazard' ? t.hazard.id
     : t.type === 'place' ? `p:${foundId(t.place)}`
     : t.type === 'zone' ? `z:${t.zone.id}`
+    : t.type === 'unesco' ? `u:${t.site.id}`
     : `n:${t.name}`;
 }
 
@@ -2002,8 +1943,8 @@ function TargetDetails({
       </div>
     );
   }
-  // Destinations are only shown in the dates view; places as a city or country; zones by the map.
-  if (target.type === 'dest' || target.type === 'place' || target.type === 'zone') return null;
+  // Destinations are only shown in the dates view; places as a city or country; zones and sites by the map.
+  if (target.type === 'dest' || target.type === 'place' || target.type === 'zone' || target.type === 'unesco') return null;
 
   const isCity = target.type === 'city';
   const p = target.point;
@@ -2227,6 +2168,8 @@ function RecentRainLine({ r }: { r: RecentRain }) {
 }
 
 const MAP_KEY_PREF = 'wandercast.mapKeyOpen';
+const WANDER_ONLY_PREF = 'wandercast.mapWanderOnly';
+const UNESCO_PREF = 'wandercast.mapUnesco';
 
 /**
  * The map key: closed, a small "Map key" pill in the map's bottom-left corner; open, a compact

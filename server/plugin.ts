@@ -3,12 +3,14 @@
 // starts the background seeder and fare prefetch in both `vite` (dev) and `vite preview`.
 // The database lives in data/weather.db.
 
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { CalendarStore } from './calendar';
 import { createCalendarHandler } from './calendarHandler';
 import { AdvisoryStore } from './advisories';
 import { AlertStore } from './alerts';
+import { UnescoStore } from './unesco';
 import { openDb } from './db';
 import { DestinationPrefetcher } from './destPrefetch';
 import { EnsoStore } from './enso';
@@ -140,6 +142,10 @@ export function weatherCachePlugin(opts: {
     const enso = new EnsoStore(db);
     if (opts.seed !== false) void enso.ensure().catch(() => undefined);
     const ensoRoute = enso.handler();
+    // UNESCO World Heritage sites: one export, refreshed at most monthly.
+    const unesco = new UnescoStore(db);
+    if (opts.seed !== false) void unesco.ensure().catch(() => undefined);
+    const unescoRoute = unesco.handler();
     // MFA travel advisories: checked at most daily, only changed country pages are re-read.
     const advisories = new AdvisoryStore(db, opts.root);
     if (opts.seed !== false) void advisories.ensure();
@@ -183,7 +189,7 @@ export function weatherCachePlugin(opts: {
       prioritize: (id) => prefetch?.prioritize(id),
       onChange: () => s.wake(),
     });
-    handler = (req, res, next) => void flightRules(req, res, () => void liveRoute(req, res, () => void fareRoute(req, res, () => void ensoRoute(req, res, () => void advisoryRoute(req, res, () => void alertRoute(req, res, () => void lookoutRoute(req, res, () => void fxRoute(req, res, () => void saved(req, res, () => void calendar(req, res, () => void library(req, res, () => void recentRoute(req, res, () => void weather(req, res, next)), () => s.wake())))))))))));
+    handler = (req, res, next) => void flightRules(req, res, () => void liveRoute(req, res, () => void fareRoute(req, res, () => void ensoRoute(req, res, () => void unescoRoute(req, res, () => void advisoryRoute(req, res, () => void alertRoute(req, res, () => void lookoutRoute(req, res, () => void fxRoute(req, res, () => void saved(req, res, () => void calendar(req, res, () => void library(req, res, () => void recentRoute(req, res, () => void weather(req, res, next)), () => s.wake()))))))))))));
     return handler;
   };
 
@@ -191,18 +197,26 @@ export function weatherCachePlugin(opts: {
     name: 'wandercast-weather-cache',
     configureServer(server) {
       const h = init();
+      server.middlewares.use(blockCrossSite);
       server.middlewares.use((req, res, next) => h(req, res, next));
-      server.httpServer?.on('close', () => {
-        seeder?.stop();
-        for (const p of farePrefetch) p.stop();
-        if (pruneTimer) clearInterval(pruneTimer);
-      });
+      server.httpServer?.on('close', () => g.__wandercastStop?.());
     },
     configurePreviewServer(server) {
       const h = init();
+      server.middlewares.use(blockCrossSite);
       server.middlewares.use((req, res, next) => h(req, res, next));
     },
   };
+}
+
+/** Refuses /api requests another website's page sends (browsers mark them `Sec-Fetch-Site:
+ *  cross-site`): such a page could otherwise book or delete trips and spend SerpApi searches. */
+export function blockCrossSite(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  if (req.url?.startsWith('/api/') && req.headers['sec-fetch-site'] === 'cross-site') {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ error: true, reason: 'Cross-site requests are not allowed.' }));
+  }
+  next();
 }
 
 async function warmHolidays(cal: CalendarStore, publicDir: string) {

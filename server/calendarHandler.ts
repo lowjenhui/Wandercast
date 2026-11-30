@@ -7,19 +7,12 @@
 //   /api/cal/status
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { send } from './http';
 import { archiveRangeOf } from './tripArchive';
+import { addDays } from '../src/lib/dates';
 import type { CalendarStore, HolidayRow } from './calendar';
 
-function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(body));
-}
 
-function addDays(s: string, n: number) {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 const isDate = (s: string | null): s is string => Boolean(s && /^\d{4}-\d{2}-\d{2}$/.test(s));
 
 export interface HolidayPeriod {

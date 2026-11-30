@@ -23,6 +23,7 @@
 //   POST   /api/saved/:id/lookout/seen  marks everything as seen
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { send, readJson } from './http';
 import type { DB } from './db';
 import type { AdvisoryStore } from './advisories';
 import type { AlertStore } from './alerts';
@@ -31,6 +32,7 @@ import { eventDays, eventsChip } from './serpapi';
 import { isBooked, type SavedDestination, type SavedRange, type SavedRanges } from './savedRanges';
 import { isArchived, localToday, type TripArchive } from './tripArchive';
 import { unitsFor, type Upstream } from './upstream';
+import { addDays } from '../src/lib/dates';
 import { LEVEL_LABEL } from '../src/lib/advisory';
 import { alertsAt, KIND_LABEL, SOURCE_LABEL, type TravelAlert } from '../src/lib/alerts';
 import { AIR_HORIZON, aqiBand, dayLabel, FORECAST_HORIZON, stopDates, type AdvisoryWatch, type ChangeKind, type ForecastDay, type LiveEvent, type LookoutChange, type LookoutState, type PlaceWatch, type WatchedEvent } from '../src/lib/lookout';
@@ -51,11 +53,6 @@ const FORECAST_VARS = ['weather_code', 'precipitation_probability_max', 'precipi
 
 export { aqiBand, dayLabel };
 
-function addDays(s: string, n: number): string {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 const tripDays = (r: { start: string; end: string }) => Math.round((Date.parse(r.end) - Date.parse(r.start)) / DAY_MS) + 1;
 
 /** The part of a trip within `days` days from today (inclusive), or null. */
@@ -480,16 +477,4 @@ export class Lookout {
   }
 }
 
-function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(body));
-}
 
-async function readJson(req: IncomingMessage, limit: number): Promise<unknown> {
-  let body = '';
-  for await (const chunk of req) {
-    body += chunk;
-    if (body.length > limit) throw new Error('Request body too large');
-  }
-  return body ? JSON.parse(body) : {};
-}

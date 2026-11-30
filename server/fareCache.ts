@@ -16,14 +16,15 @@
 // database. While a provider is rate-limited, calls pause until Retry-After (or RATE_PAUSE_MS).
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { send } from './http';
 import type { DB } from './db';
+import { todayUTC } from '../src/lib/dates';
 
 export const FRESH_MS = 6 * 3600_000;
 const RATE_PAUSE_MS = 10 * 60_000;
 const TIMEOUT_MS = 30_000;
 export const NOT_CONFIGURED = 'No airfare provider is configured and no saved fares exist for this search.';
 
-const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 export type FareBody = Record<string, unknown>;
 
@@ -265,10 +266,6 @@ export class FareCache {
   }
 }
 
-function send(res: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra });
-  res.end(JSON.stringify(body));
-}
 
 // --- Travelpayouts (Aviasales Data API): cached fares other travellers found ---
 

@@ -11,6 +11,8 @@
 // An alert is shown for ALERT_DAYS after it was issued. It belongs to a place when one of the
 // cities it names is within MATCH_KM; an alert naming no city (or "countrywide") is country-level.
 
+import { kmBetween } from './geo';
+
 export const ALERT_DAYS = 14;
 export const MATCH_KM = 50;
 
@@ -223,13 +225,6 @@ export function parseFcdoIndex(json: { links?: { children?: FcdoChild[] } }, ccO
 
 // ------------------------------------------------------------------ matching
 
-export function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
-  const r = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * r;
-  const dLon = (b.lon - a.lon) * r;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 
 export function isActive(a: TravelAlert, now: number): boolean {
   const t = Date.parse(a.issued);

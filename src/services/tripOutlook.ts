@@ -40,7 +40,9 @@ export type OutlookPlan =
 
 export function planOutlook(start: string, end: string, today = todayISO()): OutlookPlan {
   const tripDays = daysBetween(start, end) + 1;
-  const lastForecastDay = addDays(today, FORECAST_HORIZON_DAYS - 1);
+  // Open-Meteo's 16 days start at each place's own date, a day behind Singapore's in the west for
+  // part of the day; asking one day short keeps every place's stored forecast complete (fresh).
+  const lastForecastDay = addDays(today, FORECAST_HORIZON_DAYS - 2);
   if (start >= today && start <= lastForecastDay) {
     const fEnd = end < lastForecastDay ? end : lastForecastDay;
     return { basis: 'forecast', start, end: fEnd, coveredDays: daysBetween(start, fEnd) + 1, tripDays };
@@ -236,9 +238,28 @@ export function getOutlookStore(start: string, end: string): { store: PointStore
       // Forecasts change; history doesn't. Places still waiting for history are re-read soon.
       ttlMs: plan.basis === 'forecast' ? 3 * 3600_000 : 7 * 24 * 3600_000,
       ttlFor: (v) => (v?.pending ? 90_000 : undefined),
-      storageKey: `wandercast.outlook.v3.${key}`,
+      storageKey: `${OUTLOOK_PREFIX}v3.${key}`,
     });
     stores.set(key, store);
+    pruneOutlookStorage();
   }
   return { store, plan };
+}
+
+const OUTLOOK_PREFIX = 'wandercast.outlook.';
+
+/** Each date range's cache is ~1 MB, so only ranges used this visit are kept; otherwise a few
+ *  ranges fill localStorage and every other saved preference silently stops saving. */
+export function pruneOutlookStorage() {
+  try {
+    const keep = new Set([...stores.keys()].map((k) => `${OUTLOOK_PREFIX}v3.${k}`));
+    const old: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(OUTLOOK_PREFIX) && !keep.has(k)) old.push(k);
+    }
+    old.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* storage unavailable */
+  }
 }

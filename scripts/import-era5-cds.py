@@ -284,7 +284,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--db", default=str(ROOT / "data" / "weather.db"))
     ap.add_argument("--start", default=f"{today.year - 10}-01-01", help="first day (default: 1 January, 10 years ago)")
-    ap.add_argument("--end", default=(today - timedelta(days=SETTLE_DAYS)).isoformat(), help="last day (default: 10 days ago)")
+    # End of the last full month of settled days, so re-runs within a month skip finished places.
+    settled = today - timedelta(days=SETTLE_DAYS)
+    ap.add_argument("--end", default=(settled.replace(day=1) - timedelta(days=1)).isoformat(), help="last day (default: end of the last full month, 10+ days ago)")
     ap.add_argument("--limit", type=int, help="import at most this many places")
     ap.add_argument("--port", type=int, default=5173, help="where the app runs, for the library order")
     ap.add_argument("--validate", type=int, nargs="?", const=3, metavar="N",

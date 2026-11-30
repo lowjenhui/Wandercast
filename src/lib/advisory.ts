@@ -11,6 +11,7 @@
 
 import type { MultiPolygon, Polygon } from 'geojson';
 import { formatDate } from './dates';
+import { haversineKm } from './geo';
 
 export type AdvisoryLevel = 'all' | 'nonEssential' | 'caution' | 'none';
 export type PageLevel = AdvisoryLevel | 'unknown';
@@ -245,12 +246,6 @@ export function regionMatches(area: Extract<ZoneArea, { kind: 'admin1' }>, f: Re
   return Boolean(area.codes?.includes(f.properties.code) || (area.regions && f.properties.cc === cc && f.properties.region && area.regions.includes(f.properties.region)));
 }
 
-export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const h = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
 export interface ZoneHit {
   slug: string;
   page: MfaPage;
@@ -297,7 +292,7 @@ export function advisoryAt(
       const inside =
         a.kind === 'country' ? cur.cc === p.cc
         : a.kind === 'admin1' ? regions.some((f) => regionMatches(a, f, cur.cc) && geo.inRegion(f, p.lon, p.lat))
-        : a.kind === 'circle' ? distanceKm(p.lat, p.lon, a.lat, a.lon) <= a.km
+        : a.kind === 'circle' ? haversineKm(p.lat, p.lon, a.lat, a.lon) <= a.km
         : cur.cc === p.cc && (geo.borderKm(cur.cc, a.with, p.lon, p.lat) ?? Infinity) <= a.km;
       if (inside) hits.push({ slug: page.slug, page, level: z.level, label: z.label, approx: Boolean(z.approx), fallback: false });
     }

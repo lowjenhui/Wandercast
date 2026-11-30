@@ -4,7 +4,9 @@
 // from the database and only genuinely missing days are fetched. Forecasts are stored per
 // day for 3 hours; current conditions and air quality per location for 15–30 minutes.
 
-import { CDS_BLANK, type DB } from './db';
+import { addDays, todayUTC } from '../src/lib/dates';
+import { kmBetween } from '../src/lib/geo';
+import { CDS_BLANK, tx, type DB } from './db';
 import { UpstreamError, unitsFor, type Upstream } from './upstream';
 
 // Every fetch asks for all of these (7 variables cost the same as 4: Open-Meteo meters per 10).
@@ -94,17 +96,11 @@ export interface Loc {
 /** Locations are keyed at 0.01° (~1 km); ERA5's grid is ~25 km, so nothing is lost. */
 export const roundLoc = (l: Loc): Loc => ({ lat: Math.round(l.lat * 100) / 100, lon: Math.round(l.lon * 100) / 100 });
 
-function addDays(s: string, n: number): string {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 export function dateRange(start: string, end: string): string[] {
   const out: string[] = [];
   for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
   return out;
 }
-const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 interface DailyResponse {
   latitude: number;
@@ -128,13 +124,6 @@ interface Meta {
 /** Requests within this distance of an already-stored place reuse its data. */
 const REUSE_KM = 10;
 
-function distKm(a: Loc, b: Loc) {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLon = toRad(b.lon - a.lon);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
 
 export class WeatherCache {
   constructor(
@@ -155,7 +144,7 @@ export class WeatherCache {
     let best: Loc | null = null;
     let bestD = REUSE_KM;
     for (const p of rows) {
-      const d = distKm(r, p);
+      const d = kmBetween(r, p);
       if (d <= bestD) {
         best = p;
         bestD = d;
@@ -294,8 +283,7 @@ export class WeatherCache {
     const ins = this.db.prepare(
       `INSERT INTO era5_daily (lat, lon, date, ${COLS}, source) VALUES (?,?,?${',?'.repeat(DAILY_VARS.length)},'om') ON CONFLICT (lat, lon, date) DO UPDATE SET ${UPSERT_SET}`,
     );
-    this.db.exec('BEGIN');
-    try {
+    tx(this.db, () =>
       arr.forEach((r, i) => {
         const loc = locs[i];
         if (!loc || !r.daily) return;
@@ -305,12 +293,8 @@ export class WeatherCache {
           if (date > settled && vals.every((v) => v === null)) return; // not published yet
           ins.run(loc.lat, loc.lon, date, ...vals);
         });
-      });
-      this.db.exec('COMMIT');
-    } catch (e) {
-      this.db.exec('ROLLBACK');
-      throw e;
-    }
+      }),
+    );
   }
 
   /** Where the seeder's Copernicus blank-filling has got to (see cdsBlank). */
@@ -372,14 +356,14 @@ export class WeatherCache {
       const arr = Array.isArray(data) ? data : [data];
       const now = Date.now();
       const ins = this.db.prepare(`INSERT OR REPLACE INTO forecast_daily (lat, lon, date, ${COLS}, fetched_at) VALUES (?,?,?${',?'.repeat(DAILY_VARS.length)},?)`);
-      this.db.exec('BEGIN');
-      arr.forEach((r, j) => {
-        const loc = part[j];
-        if (!loc || !r.daily) return;
-        this.saveMeta('forecast', loc, r);
-        r.daily.time.forEach((date, k) => ins.run(loc.lat, loc.lon, date, ...DAILY_VARS.map((v) => r.daily![v]?.[k] ?? null), now));
-      });
-      this.db.exec('COMMIT');
+      tx(this.db, () =>
+        arr.forEach((r, j) => {
+          const loc = part[j];
+          if (!loc || !r.daily) return;
+          this.saveMeta('forecast', loc, r);
+          r.daily.time.forEach((date, k) => ins.run(loc.lat, loc.lon, date, ...DAILY_VARS.map((v) => r.daily![v]?.[k] ?? null), now));
+        }),
+      );
     }
     return { errors: [] };
   }
@@ -437,7 +421,7 @@ export class WeatherCache {
     let best: (typeof rows)[number] | null = null;
     let bestD = REUSE_KM;
     for (const row of rows) {
-      const d = distKm(r, row);
+      const d = kmBetween(r, row);
       if (d <= bestD) {
         best = row;
         bestD = d;
@@ -477,9 +461,7 @@ export class WeatherCache {
       });
       const arr = Array.isArray(data) ? data : [data];
       const put = this.db.prepare('INSERT OR REPLACE INTO hourly_cache (kind, lat, lon, fetched_at, body) VALUES (?,?,?,?,?)');
-      this.db.exec('BEGIN');
-      arr.forEach((r, j) => part[j] && r.hourly && put.run(kind, part[j].lat, part[j].lon, Date.now(), JSON.stringify(r)));
-      this.db.exec('COMMIT');
+      tx(this.db, () => arr.forEach((r, j) => part[j] && r.hourly && put.run(kind, part[j].lat, part[j].lon, Date.now(), JSON.stringify(r))));
     }
   }
 

@@ -23,6 +23,24 @@ export type DB = DatabaseSync;
 /** A Copernicus day missing a value (in practice snowfall, which its point series doesn't have). */
 export const CDS_BLANK = 'precip IS NULL OR tmax IS NULL OR tmin IS NULL OR rh IS NULL OR atmax IS NULL OR atmin IS NULL OR snow IS NULL';
 
+/** Runs `fn` in one transaction. On error it rolls back, so a failed write (e.g. "database is
+ *  locked" during a Copernicus import) can't leave the connection inside an open transaction. */
+export function tx<T>(db: DB, fn: () => T): T {
+  db.exec('BEGIN');
+  try {
+    const out = fn();
+    db.exec('COMMIT');
+    return out;
+  } catch (e) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      /* SQLite already rolled back (e.g. disk full) */
+    }
+    throw e;
+  }
+}
+
 export function openDb(file: string): DB {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);

@@ -13,6 +13,8 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { addDays } from '../src/lib/dates';
+import { kmBetween } from '../src/lib/geo';
 import type { DestinationPrefetcher } from './destPrefetch';
 import type { SavedPrefetcher } from './savedPrefetch';
 import type { SunnyPrefetcher } from './sunnyWindows';
@@ -43,11 +45,6 @@ interface Job {
 
 const TIER_NAME = { 1: 'popular cities', 2: 'Southeast Asia', 3: 'rest of Asia', 4: 'rest of the world' } as const;
 
-function addDays(s: string, n: number) {
-  const d = new Date(`${s}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 
 /** Gateway destinations (public/gateway-destinations.json), if the file is present. */
 export function gateways(read: <T>(f: string) => T): { name: string; cc: string; lat: number; lon: number }[] {
@@ -70,12 +67,6 @@ export function climateZoneCities(read: <T>(f: string) => T): { name: string; cc
     return [];
   }
 }
-
-export const kmBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
-  const r = Math.PI / 180;
-  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
-  return 12_742 * Math.asin(Math.sqrt(h));
-};
 
 /**
  * Overland places (public/land-destinations.json) with no flight, ferry or curated place within

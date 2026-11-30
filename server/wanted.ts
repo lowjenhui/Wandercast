@@ -6,7 +6,7 @@
 // A request can also be for snowfall only (`snowfall`): days that are stored but have it blank
 // (Copernicus days, Open-Meteo days stored before it was added). The page doesn't wait for it.
 
-import type { DB } from './db';
+import { tx, type DB } from './db';
 import { unitsFor, type Upstream } from './upstream';
 import { DAILY_VARS, roundLoc, type DailyVar, type Loc, type WeatherCache } from './weatherCache';
 
@@ -39,12 +39,12 @@ export class WantedQueue {
         'ON CONFLICT (lat, lon, start, end) DO UPDATE SET requested_at = excluded.requested_at, snowfall = MAX(snowfall, excluded.snowfall)',
     );
     const now = Date.now();
-    this.db.exec('BEGIN');
-    for (const l of locs) {
-      const r = roundLoc(l);
-      ins.run(r.lat, r.lon, start, end, now, opts.snowfall ? 1 : 0);
-    }
-    this.db.exec('COMMIT');
+    tx(this.db, () => {
+      for (const l of locs) {
+        const r = roundLoc(l);
+        ins.run(r.lat, r.lon, start, end, now, opts.snowfall ? 1 : 0);
+      }
+    });
   }
 
   /** The variables a queued request needs: everything, so snowfall counts when it was asked for. */

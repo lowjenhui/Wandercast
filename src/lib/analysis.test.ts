@@ -186,8 +186,9 @@ describe('trip outlook and suggestions', () => {
     const near = planOutlook('2026-10-25', '2026-11-08', '2026-10-18');
     expect(near.basis).toBe('forecast');
     if (near.basis === 'forecast') {
-      expect(near.end).toBe('2026-11-02');
-      expect(near.coveredDays).toBe(9);
+      // One day short of the 16th (2 Nov): where it's still 17 Oct, Open-Meteo's forecast ends 1 Nov.
+      expect(near.end).toBe('2026-11-01');
+      expect(near.coveredDays).toBe(8);
       expect(near.tripDays).toBe(15);
     }
     const far = planOutlook('2026-12-20', '2026-12-27', '2026-10-18');

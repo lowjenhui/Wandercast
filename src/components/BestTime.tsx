@@ -32,6 +32,7 @@ import { ThroughTheYear } from './ThroughTheYear';
 import { AlertStrip, SafetyCard } from './SafetyCard';
 import { Badge, Notice } from './ui';
 import { ratingTone } from './WeatherSection';
+import { HeritageCard } from './Heritage';
 
 /** A place to search, with what the trip analysis needs when a window is picked. */
 export type WhenTarget = Pick<TripQuery, 'place' | 'destinationCode' | 'destinationLabel' | 'via'>;
@@ -210,6 +211,7 @@ export function BestTime({
       </section>
 
       {history.state === 'done' && <SunnyStory place={place} history={history.value} result={result} />}
+      <HeritageCard name={place.name} lat={place.latitude} lon={place.longitude} />
       <SunnyCrowds marks={[...marks.crowd, ...marks.long]} calendar={calendar} country={place.country} />
 
       {result && history.state === 'done' && (

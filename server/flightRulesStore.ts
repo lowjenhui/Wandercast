@@ -4,6 +4,7 @@
 //   PUT /api/settings/flight-rules   { rules: {...} }  → invalid fields fall back to the defaults
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { readJson, send } from './http';
 import { DEFAULT_FLIGHT_RULES, normaliseRules, type FlightRules } from '../src/lib/flightRules';
 import type { DB } from './db';
 
@@ -35,7 +36,7 @@ export class FlightRulesStore {
       if (req.method === 'GET') return send(res, 200, { rules: this.get(), defaults: DEFAULT_FLIGHT_RULES });
       if (req.method === 'PUT') {
         try {
-          const body = JSON.parse(await readBody(req)) as { rules?: unknown };
+          const body = (await readJson(req, 10_000)) as { rules?: unknown };
           return send(res, 200, { rules: this.set(body.rules), defaults: DEFAULT_FLIGHT_RULES });
         } catch {
           return send(res, 400, { error: true, reason: 'Body must be JSON: { "rules": { ... } }' });
@@ -46,19 +47,4 @@ export class FlightRulesStore {
   }
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', (c) => {
-      data += c;
-      if (data.length > 10_000) reject(new Error('too large'));
-    });
-    req.on('end', () => resolve(data));
-    req.on('error', reject);
-  });
-}
 
-function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(body));
-}

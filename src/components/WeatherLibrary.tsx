@@ -3,17 +3,20 @@ import { LEVEL_LABEL, type PageLevel } from '../lib/advisory';
 import { alertsAt } from '../lib/alerts';
 import { bestMonthsLabel, nextGoodMonth, type MonthRating } from '../lib/monthRatings';
 import { flagOf, REGIONS, regionOf, type Region } from '../lib/regions';
+import { IN_CITY_KM, sitesElsewhere, sitesNear, type Elsewhere, type SitesNear, type UnescoSite } from '../lib/unesco';
 import { safetyAt, useAdvisories } from '../services/advisories';
 import { useAlerts } from '../services/alerts';
 import { getLibrary, requestDownload, type Library, type LibraryPlace } from '../services/library';
 import { gettingThere, useDestinationData, type GettingThereKind } from '../services/travelOptions';
+import { useUnesco } from '../services/unesco';
 import { onWanderList, toggleWander, useWanderList } from '../services/wander';
 import { Mascot } from './Brand';
+import { ElsewhereList, HeritageList } from './Heritage';
 import { Notice } from './ui';
 
 type Show = 'all' | 'ready' | 'partial' | 'saved' | 'wander';
 type Group = 'region' | 'country' | 'getting' | 'flight' | 'none';
-type Sort = 'nearest' | 'wander' | 'driest' | 'priority' | 'years' | 'name';
+type Sort = 'nearest' | 'wander' | 'unesco' | 'driest' | 'priority' | 'years' | 'name';
 type MfaLevel = 'all' | 'nonEssential' | 'caution';
 type Band = 'b2' | 'b4' | 'b7' | 'b7p';
 type AlertFilter = 'any' | 'hide' | 'only';
@@ -56,6 +59,8 @@ interface Prefs {
   goodIn: number | null;
   mfaHidden: MfaLevel[];
   alerts: AlertFilter;
+  /** Only places with a UNESCO World Heritage site in the city. */
+  unesco: boolean;
   collapsed: string[];
   filtersOpen: boolean;
 }
@@ -71,6 +76,7 @@ const DEFAULTS: Prefs = {
   goodIn: null,
   mfaHidden: ['all'],
   alerts: 'any',
+  unesco: false,
   collapsed: [],
   filtersOpen: false,
 };
@@ -85,6 +91,12 @@ function loadPrefs(): Prefs {
 
 const placeKey = (p: LibraryPlace) => `${p.lat},${p.lon}`;
 const toggleIn = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+const toggleSet = (s: Set<string>, k: string) => {
+  const n = new Set(s);
+  if (!n.delete(k)) n.add(k);
+  return n;
+};
+const NO_SITES: SitesNear = { inCity: [], dayTrips: [] };
 
 /** A library place with what the table and filters need, worked out once per load. */
 interface Row {
@@ -96,14 +108,17 @@ interface Row {
   mfa: PageLevel;
   alerts: { near: number; country: number };
   wander: boolean;
+  /** UNESCO sites in the city and within day-trip reach (none until the list loads). */
+  heritage: SitesNear;
 }
 
 /**
  * The weather library as a bucket list: every place with stored history, how you'd get there,
  * its best months (Sunny windows' scoring, per calendar month) and when it's next good. Filters
- * fold away behind one button; groups (region by default) fold too. 🎈 marks your wander list.
+ * fold away behind one button; groups (region by default) fold too. 🎈 marks your wander list;
+ * 🏛 opens a place's UNESCO World Heritage sites.
  */
-export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }) {
+export function WeatherLibrary({ onOpen, onShowOnMap }: { onOpen: (p: LibraryPlace) => void; onShowOnMap?: (s: UnescoSite) => void }) {
   const [lib, setLib] = useState<Library | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -115,6 +130,10 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
   const { ctx: advisories } = useAdvisories();
   const allAlerts = useAlerts();
   const wander = useWanderList();
+  const unesco = useUnesco();
+  // Open 🏛 rows (by place) and "more in <country>" lists (by country code); not remembered.
+  const [heritageOpen, setHeritageOpen] = useState<Set<string>>(new Set());
+  const [elsewhereOpen, setElsewhereOpen] = useState<Set<string>>(new Set());
 
   const setPrefs = (patch: Partial<Prefs>) =>
     setPrefsState((p) => {
@@ -157,9 +176,10 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
         mfa: advisories && p.cc ? safetyAt(advisories, { cc: p.cc, lat: p.lat, lon: p.lon }).advisory.level : 'none',
         alerts: { near: at.near.length, country: at.country.length },
         wander: onWanderList(wander, p.lat, p.lon),
+        heritage: unesco ? sitesNear(unesco, p.lat, p.lon) : NO_SITES,
       };
     });
-  }, [lib, dests, advisories, allAlerts, wander]);
+  }, [lib, dests, advisories, allAlerts, wander, unesco]);
 
   const q = query.trim().toLowerCase();
   const passes = (r: Row, skip?: 'region') => {
@@ -177,6 +197,7 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
     const alerted = r.alerts.near + r.alerts.country > 0;
     if (prefs.alerts === 'hide' && alerted) return false;
     if (prefs.alerts === 'only' && !alerted) return false;
+    if (prefs.unesco && !r.heritage.inCity.length) return false;
     return true;
   };
 
@@ -190,6 +211,8 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
           return a.hours - b.hours || byName;
         case 'wander':
           return Number(b.wander) - Number(a.wander) || a.hours - b.hours || byName;
+        case 'unesco':
+          return b.heritage.inCity.length - a.heritage.inCity.length || a.hours - b.hours || byName;
         case 'driest': {
           const wa = a.p.months?.[prefs.sortMonth - 1]?.wetShare ?? Infinity;
           const wb = b.p.months?.[prefs.sortMonth - 1]?.wetShare ?? Infinity;
@@ -282,8 +305,17 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
     if (!prefs.mfaHidden.includes('all')) active.push({ label: `Showing 🚫 ${LEVEL_LABEL.all}`, clear: () => setPrefs({ mfaHidden: [...prefs.mfaHidden, 'all'] }) });
   }
   if (prefs.alerts !== 'any') active.push({ label: prefs.alerts === 'hide' ? 'Hiding places with alerts' : 'Only places with alerts', clear: () => setPrefs({ alerts: 'any' }) });
+  if (prefs.unesco) active.push({ label: '🏛 Has UNESCO sites', clear: () => setPrefs({ unesco: false }) });
   const deferAllHidden = mfaDefault ? (mfaCounts.all ?? 0) : 0;
   const unrated = prefs.goodIn || prefs.sort === 'driest' ? all.filter((r) => !r.p.months?.some(Boolean)).length : 0;
+
+  // Grouped by country: each country's sites beyond day-trip reach of all its library places.
+  const elsewhere = useMemo(() => {
+    const m = new Map<string, Elsewhere[]>();
+    if (!unesco || !lib || prefs.group !== 'country') return m;
+    for (const cc of new Set(lib.places.map((p) => p.cc).filter(Boolean))) m.set(cc, sitesElsewhere(unesco, cc, lib.places.filter((p) => p.cc === cc)));
+    return m;
+  }, [unesco, lib, prefs.group]);
 
   const groupKey = (k: string) => `${prefs.group}:${k}`;
   const collapsed = new Set(prefs.collapsed);
@@ -337,6 +369,7 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
             <select aria-label="Sort by" value={prefs.sort} onChange={(e) => setPrefs({ sort: e.target.value as Sort })}>
               <option value="nearest">Sort: Nearest first</option>
               <option value="wander">Sort: 🎈 Wander list first</option>
+              <option value="unesco">Sort: 🏛 Most UNESCO sites</option>
               <option value="driest">Sort: Driest in a month</option>
               <option value="priority">Sort: Download order</option>
               <option value="years">Sort: Most years</option>
@@ -442,6 +475,11 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
                   </Chip>
                 ))}
               </FilterRow>
+              <FilterRow label="UNESCO">
+                <Chip on={!prefs.unesco} onClick={() => setPrefs({ unesco: false })}>Any</Chip>
+                <Chip on={prefs.unesco} onClick={() => setPrefs({ unesco: true })}>🏛 Has UNESCO sites</Chip>
+                <span className="small muted">A World Heritage site within {IN_CITY_KM} km of the place</span>
+              </FilterRow>
             </div>
           )}
           {unrated > 0 && <p className="small muted">{unrated} places don’t have enough history yet for monthly ratings, so they’re left out of “Good in” and sort last by dryness.</p>}
@@ -480,6 +518,8 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
                   if (!folded) budget -= take.length;
                   if (!folded && !take.length && prefs.group !== 'none') return null;
                   const wanderN = g.rows.filter((r) => r.wander).length;
+                  const more = elsewhere.get(g.key) ?? [];
+                  const moreOpen = elsewhereOpen.has(g.key);
                   return (
                     <Fragment key={g.key}>
                       {prefs.group !== 'none' && (
@@ -495,7 +535,19 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
                               <span className="lib-pill">{g.rows.length} place{g.rows.length === 1 ? '' : 's'}</span>
                               {wanderN > 0 && <span className="lib-pill">🎈 {wanderN}</span>}
                             </button>
+                            {more.length > 0 && (
+                              <button type="button" className="link-button small lib-more-heritage" aria-expanded={moreOpen} onClick={() => setElsewhereOpen((o) => toggleSet(o, g.key))}>
+                                🏛 {more.length} more in {g.label} {moreOpen ? '▾' : '›'}
+                              </button>
+                            )}
                           </th>
+                        </tr>
+                      )}
+                      {moreOpen && more.length > 0 && (
+                        <tr className="lib-heritage-elsewhere">
+                          <td colSpan={6}>
+                            <ElsewhereList country={g.label} items={more} onShowOnMap={onShowOnMap} />
+                          </td>
                         </tr>
                       )}
                       {take.map((r) => (
@@ -507,6 +559,8 @@ export function WeatherLibrary({ onOpen }: { onOpen: (p: LibraryPlace) => void }
                           onOpen={() => onOpen(r.p)}
                           onDownload={() => void download(r.p)}
                           onWander={() => wanderToggle(r.p)}
+                          heritageOpen={heritageOpen.has(placeKey(r.p))}
+                          onHeritage={() => setHeritageOpen((o) => toggleSet(o, placeKey(r.p)))}
                         />
                       ))}
                     </Fragment>
@@ -574,7 +628,25 @@ function MonthKey() {
   );
 }
 
-function PlaceRow({ r, now, pending, onOpen, onDownload, onWander }: { r: Row; now: number; pending: boolean; onOpen: () => void; onDownload: () => void; onWander: () => void }) {
+function PlaceRow({
+  r,
+  now,
+  pending,
+  onOpen,
+  onDownload,
+  onWander,
+  heritageOpen,
+  onHeritage,
+}: {
+  r: Row;
+  now: number;
+  pending: boolean;
+  onOpen: () => void;
+  onDownload: () => void;
+  onWander: () => void;
+  heritageOpen: boolean;
+  onHeritage: () => void;
+}) {
   const { p } = r;
   const months = p.months;
   const best = months ? bestMonthsLabel(months) : null;
@@ -590,77 +662,101 @@ function PlaceRow({ r, now, pending, onOpen, onDownload, onWander }: { r: Row; n
             ? `Queued · ${p.years} of ${p.needed} years`
             : `Gathering history · ${p.years} of ${p.needed} years`;
   const mfaShown = r.mfa === 'all' || r.mfa === 'nonEssential' || r.mfa === 'caution';
+  const { inCity, dayTrips } = r.heritage;
   return (
-    <tr>
-      <td className="lib-w">
-        <button
-          type="button"
-          className={`lib-balloon${r.wander ? '' : ' off'}`}
-          aria-pressed={r.wander}
-          aria-label={r.wander ? `Remove ${p.name} from your wander list` : `Add ${p.name} to your wander list`}
-          title={r.wander ? 'On your wander list' : 'Add to your wander list'}
-          onClick={onWander}
-        >
-          🎈
-        </button>
-      </td>
-      <td>
-        {p.status === 'ready' ? (
-          <button type="button" className="link-button lib-name" onClick={onOpen}>
-            {p.name}
+    <>
+      <tr>
+        <td className="lib-w">
+          <button
+            type="button"
+            className={`lib-balloon${r.wander ? '' : ' off'}`}
+            aria-pressed={r.wander}
+            aria-label={r.wander ? `Remove ${p.name} from your wander list` : `Add ${p.name} to your wander list`}
+            title={r.wander ? 'On your wander list' : 'Add to your wander list'}
+            onClick={onWander}
+          >
+            🎈
           </button>
-        ) : (
-          <strong>{p.name}</strong>
-        )}
-        {p.saved && <span className="lib-star" title="On your saved dates"> ★</span>}
-        {p.country && <span className="small muted"> {p.country}</span>}
-        {mfaShown && (
-          <>
-            {' '}
-            <span className={`badge tone-${r.mfa === 'caution' ? 'warning' : 'critical'} lib-badge`} title="Singapore MFA travel advice for this area">
-              MFA: {LEVEL_LABEL[r.mfa]}
+        </td>
+        <td>
+          {p.status === 'ready' ? (
+            <button type="button" className="link-button lib-name" onClick={onOpen}>
+              {p.name}
+            </button>
+          ) : (
+            <strong>{p.name}</strong>
+          )}
+          {p.saved && <span className="lib-star" title="On your saved dates"> ★</span>}
+          {p.country && <span className="small muted"> {p.country}</span>}
+          {mfaShown && (
+            <>
+              {' '}
+              <span className={`badge tone-${r.mfa === 'caution' ? 'warning' : 'critical'} lib-badge`} title="Singapore MFA travel advice for this area">
+                MFA: {LEVEL_LABEL[r.mfa]}
+              </span>
+            </>
+          )}
+          {r.alerts.near > 0 && (
+            <>
+              {' '}
+              <span className="badge tone-warning lib-badge" title="US embassy or UK FCDO alert near here in the last 14 days">
+                ⚠ Recent alert
+              </span>
+            </>
+          )}
+          {inCity.length + dayTrips.length > 0 && (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="badge lib-badge heritage-chip"
+                aria-expanded={heritageOpen}
+                aria-label={inCity.length ? `${inCity.length} UNESCO World Heritage site${inCity.length === 1 ? '' : 's'} in ${p.name}` : `UNESCO World Heritage within a day trip of ${p.name}`}
+                onClick={onHeritage}
+              >
+                {inCity.length ? `🏛 ${inCity.length}` : `🚌 ${dayTrips.length} day trip${dayTrips.length === 1 ? '' : 's'}`} <span aria-hidden>{heritageOpen ? '▴' : '▾'}</span>
+              </button>
+            </>
+          )}
+        </td>
+        <td className="lib-travel small">{r.travel}</td>
+        <td>
+          <div className="lib-months">
+            <span className="month-strip" role="img" aria-label={months ? `Best months: ${best ?? 'no standout month'}` : 'No monthly ratings yet'}>
+              {Array.from({ length: 12 }, (_, i) => {
+                const m = months?.[i] ?? null;
+                return (
+                  <i
+                    key={i}
+                    className={`month-cell ${m ? RATING_CLASS[m.rating] : 'nodata'}${i + 1 === now ? ' now' : ''}`}
+                    title={`${MON[i]}: ${m ? m.rating : 'no data yet'}`}
+                  />
+                );
+              })}
             </span>
-          </>
-        )}
-        {r.alerts.near > 0 && (
-          <>
-            {' '}
-            <span className="badge tone-warning lib-badge" title="US embassy or UK FCDO alert near here in the last 14 days">
-              ⚠ Recent alert
-            </span>
-          </>
-        )}
-      </td>
-      <td className="lib-travel small">{r.travel}</td>
-      <td>
-        <div className="lib-months">
-          <span className="month-strip" role="img" aria-label={months ? `Best months: ${best ?? 'no standout month'}` : 'No monthly ratings yet'}>
-            {Array.from({ length: 12 }, (_, i) => {
-              const m = months?.[i] ?? null;
-              return (
-                <i
-                  key={i}
-                  className={`month-cell ${m ? RATING_CLASS[m.rating] : 'nodata'}${i + 1 === now ? ' now' : ''}`}
-                  title={`${MON[i]}: ${m ? m.rating : 'no data yet'}`}
-                />
-              );
-            })}
-          </span>
-          <span className="small secondary">{gathering ?? (best ? `Best ${best}` : months?.some(Boolean) ? 'No standout month' : 'No monthly ratings yet')}</span>
-        </div>
-      </td>
-      <td className="small">{next === 'now' ? <strong className="lib-good-now">Good now</strong> : next ? `From ${next}` : '—'}</td>
-      <td className="lib-action">
-        {p.status === 'ready' ? (
-          <button type="button" className="small lib-open" onClick={onOpen}>
-            ☀ Sunny windows
-          </button>
-        ) : p.queue ? null : (
-          <button type="button" className="small" disabled={pending} onClick={onDownload} title="Download the missing years in the background (stored permanently)">
-            {pending ? 'Queuing…' : 'Download'}
-          </button>
-        )}
-      </td>
-    </tr>
+            <span className="small secondary">{gathering ?? (best ? `Best ${best}` : months?.some(Boolean) ? 'No standout month' : 'No monthly ratings yet')}</span>
+          </div>
+        </td>
+        <td className="small">{next === 'now' ? <strong className="lib-good-now">Good now</strong> : next ? `From ${next}` : '—'}</td>
+        <td className="lib-action">
+          {p.status === 'ready' ? (
+            <button type="button" className="small lib-open" onClick={onOpen}>
+              ☀ Sunny windows
+            </button>
+          ) : p.queue ? null : (
+            <button type="button" className="small" disabled={pending} onClick={onDownload} title="Download the missing years in the background (stored permanently)">
+              {pending ? 'Queuing…' : 'Download'}
+            </button>
+          )}
+        </td>
+      </tr>
+      {heritageOpen && (
+        <tr className="lib-heritage">
+          <td colSpan={6}>
+            <HeritageList name={p.name} near={r.heritage} />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

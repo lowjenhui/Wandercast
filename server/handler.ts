@@ -14,6 +14,7 @@
 // Requests the cache doesn't understand are passed through (still metered).
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { send } from './http';
 import type { Seeder } from './seeder';
 import type { WantedQueue } from './wanted';
 import { archiveRangeOf } from './tripArchive';
@@ -26,10 +27,6 @@ const UPSTREAM: Record<string, string> = {
   'air-quality': 'https://air-quality-api.open-meteo.com/v1/air-quality',
 };
 
-function send(res: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra });
-  res.end(JSON.stringify(body));
-}
 
 function parseLocs(q: URLSearchParams): Loc[] {
   const lats = (q.get('latitude') ?? '').split(',').filter(Boolean).map(Number);

@@ -871,6 +871,34 @@ input, select { border-radius: 14px; background: var(--surface-1); }
   .lib-table thead th:nth-child(3), .lib-table td.lib-travel { display: none; }
   .lib-fold-all { margin-left: 0; }
 }
+/* UNESCO World Heritage: a plain neutral 🏛 chip, an expanded row in the library, the Sunny windows card. */
+.heritage-chip { color: var(--text-secondary); background: var(--surface-1); border-color: var(--border); }
+button.heritage-chip { cursor: pointer; font-family: inherit; min-height: 0; }
+button.heritage-chip:hover, button.heritage-chip[aria-expanded='true'] { border-color: var(--text-muted); color: var(--text-primary); }
+.lib-table tr.lib-heritage > td { padding: 2px 6px 10px 38px; border-bottom: 1px solid var(--border); }
+.heritage { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: var(--surface-2); }
+.card > .heritage { background: none; padding: 0; }
+.heritage-h { font-family: var(--font-display); font-weight: 600; font-size: 0.98rem; margin: 0; }
+.heritage-h.trips { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.heritage-sub { font-family: inherit; font-weight: 400; font-size: 0.8rem; color: var(--text-secondary); }
+.heritage-site { padding: 8px 0; margin: 0; }
+.heritage-site + .heritage-site { border-top: 1px solid var(--border); }
+.heritage-desc { margin: 3px 0 4px; font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.heritage-desc.open { display: block; }
+.heritage-credit { margin: 6px 0 0; font-size: 0.7rem; color: var(--text-muted); }
+.heritage-credit a { color: inherit; }
+.heritage .link-button { color: var(--text-primary); text-decoration: underline dotted var(--text-muted); text-underline-offset: 3px; font-weight: 600; }
+.heritage-grid { display: grid; gap: 6px; }
+.heritage-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: baseline; font-size: 0.85rem; }
+.heritage-row .heritage-name { color: var(--text-primary); text-align: left; }
+.heritage-row-open { grid-column: 1 / -1; padding-left: 12px; }
+.lib-more-heritage { float: right; margin-top: 4px; color: var(--text-secondary) !important; text-decoration: none !important; font-weight: 600; }
+.lib-table tr.lib-heritage-elsewhere > td { padding: 6px 6px 10px; }
+@media (max-width: 760px) {
+  .lib-table tr.lib-heritage > td { padding-left: 6px; }
+  .heritage-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+.map-unesco { font-size: 13px; cursor: pointer; }
 .sug-pinned { margin-left: auto; flex: none; font-size: 0.7rem; font-weight: 700; color: var(--accent); }
 
 /* Sticky back bar on detail pages, just under the search bar */

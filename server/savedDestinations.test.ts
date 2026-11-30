@@ -20,6 +20,13 @@ describe('saved destinations', () => {
     expect(store.destinations()).toHaveLength(0);
   });
 
+  it('refuses dates that do not exist instead of rolling them over', () => {
+    const store = new SavedRanges(openDb(':memory:'));
+    expect(store.add({ start: '2026-02-27', end: '2026-02-31' })).toMatch(/Choose a start and an end date/);
+    expect(store.add({ start: '2026-13-01', end: '2026-13-02' })).toMatch(/Choose a start and an end date/);
+    expect(store.add({ start: '2028-02-28', end: '2028-02-29' })).toMatchObject({ end: '2028-02-29' }); // leap day
+  });
+
   it('stores flight-time exceptions with Japan as the default', () => {
     const store = new SavedRanges(openDb(':memory:'));
     expect(store.exceptions()).toEqual(DEFAULT_EXCEPTIONS);

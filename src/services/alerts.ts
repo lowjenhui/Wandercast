@@ -2,7 +2,7 @@
 // nothing here feeds MFA levels, insurer cover, ratings or filtering.
 
 import { useEffect, useState } from 'react';
-import { alertsAt, type AlertFeed, type PlaceAlerts, type TravelAlert } from '../lib/alerts';
+import type { AlertFeed, TravelAlert } from '../lib/alerts';
 import { getJson } from './http';
 
 let cached: Promise<AlertFeed> | null = null;
@@ -30,10 +30,4 @@ export function useAlerts(): TravelAlert[] {
     };
   }, []);
   return alerts;
-}
-
-/** Alerts for a place (city-matched and country-level). */
-export function useAlertsAt(p: { cc: string; lat: number; lon: number } | null): PlaceAlerts {
-  const alerts = useAlerts();
-  return p ? alertsAt(alerts, p) : { near: [], country: [] };
 }

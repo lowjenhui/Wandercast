@@ -11,6 +11,9 @@ export function toISODate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Today's date in UTC (the server's day boundary for caches and prefetch). */
+export const todayUTC = () => new Date().toISOString().slice(0, 10);
+
 export function addDays(s: string, n: number): string {
   return toISODate(new Date(parseISODate(s).getTime() + n * DAY_MS));
 }
