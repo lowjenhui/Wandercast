@@ -36,6 +36,19 @@ Each feature's decisions, rejected options and the user's words live in its desi
 
 | Feature | Design | Spec | Status |
 |---|---|---|---|
+| **Product core** (purpose, method, brand, Puff, planner) | [design](design/product-core.md) | README | Built 18–20 Oct; start here |
+| World map and Sunny picks suggestions | [design](design/world-map-and-suggestions.md) | README | Built Oct |
+| Map popover and planner layout | [design](design/map-popover-and-planner-layout.md) | README | Built Oct |
+| Monsoon map | [design](design/monsoon-map.md) | README | Built Oct |
+| Weather data and API budget | [design](design/weather-data-and-api-budget.md) | README | Built Oct |
+| Weather rating caps (cold, heat, cool) | [design](design/weather-rating-caps.md) | README | Built Oct |
+| Trip odds and El Niño / La Niña | [design](design/trip-odds-and-enso.md) | README | Built Oct |
+| How it feels (feels-like, daylight, cold nights) | [design](design/how-it-feels.md) | README | Built Oct |
+| Holidays and events | [design](design/holidays-and-events.md) | README | Built Oct |
+| Fares and flights (SGD, flight rules, baggage) | [design](design/fares-and-flights.md) | README | Built Oct |
+| Direct flight routes | [design](design/direct-flight-routes.md) | README | Built Oct |
+| Saved compare and trip length | [design](design/saved-compare-and-trip-length.md) | README | Built Oct |
+| Sunny windows, first version | [design](design/sunny-windows-origin.md) | README | Built 20 Oct; redesigned in sunny-windows.md |
 | Weather library (bucket list, 🎈 wander list) | [design](design/weather-library.md) | [spec](specs/weather-library.md) | Built 22–23 Oct |
 | UNESCO World Heritage | [design](design/unesco-heritage.md) | [spec](specs/unesco-heritage.md) | Built 23 Oct; flat list agreed, not built |
 | Daydream dates and past trips | [design](design/daydream-dates-and-past-trips.md) | [spec](specs/daydream-dates-and-past-trips.md) | Built 21 Oct |

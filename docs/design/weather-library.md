@@ -28,6 +28,9 @@ Turn the library from a technical download list into a planning bucket list: whe
 | 15 | Wander list reach | A Show option in the library, a tag in Sunny picks, and a line in map popovers. It never changes ranking. | Picked all three. |
 | 16 | Wander list on the map | A "🎈 Wander list" pill with Via places and Advisories, off by default. On, it shows only wander-list places with balloons. Remembered per browser. | "the map is getting cluttered. I want to be able to toggle wander list balloons as a filter." Picked "Show only wander list" over balloons on/off only. |
 | 17 | Row action | "☀ Sunny windows", a light outlined button. The place name also opens it. | Picked over keeping "Open". |
+| 18 | Original page (20 Oct; superseded in part by #1, #2 and #17) | A list of every place with stored history, on its own page opened from "📚 Weather library" in the top bar. Not picked: a section in the planner side panel, or inside "About this map & data". | "I want to be able to view a list of all the cities that have sufficient weather API downloaded into the DB." Picked "Own page from the header". |
+| 19 | Original columns and status (superseded by #1 and #2) | Place, years stored (e.g. 11/11), year range and a status: Ready (at least 10 of 11 years), Partial, Queued or Downloading. Saved destinations marked ★ and always listed. | — |
+| 20 | Original actions (superseded by #17 for "Open") | Search, a Ready / Partial / Saved filter, sort by name or years. **Open** for ready places; **Download** queues a place that isn't ready, on the background lane. | — |
 
 ## Rejected or not picked
 
